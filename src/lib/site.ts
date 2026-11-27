@@ -79,6 +79,7 @@ export const footerCompanyLinks: readonly NavItem[] = [
   { href: "/about", label: "About Us" },
   { href: "/products", label: "Products" },
   { href: "/calculator", label: "Tank Volume Calculator" },
+  { href: "/roll-bend-calculator", label: "Roll Bend Calculator" },
   { href: "/blog", label: "Blog" },
   { href: "/career", label: "Careers" },
   { href: "/contact", label: "Contact Us" },

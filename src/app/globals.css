@@ -415,3 +415,101 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Roll Bend Offset Calculator — SVG animations
+   ========================================================================== */
+
+/* Top roller descend pulse when result is active */
+.rb-descend {
+  animation: rb-bounce 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes rb-bounce {
+  0%, 100% { transform: translateY(0); }
+  48%       { transform: translateY(3px); }
+  52%       { transform: translateY(3px); }
+}
+
+/* Bottom roller spin marks when result is active */
+.rb-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rb-rotate 2.4s linear infinite;
+}
+@keyframes rb-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* Sheet fade-in when result first appears */
+.rb-sheet-show {
+  animation: rb-fadein 0.5s ease-out forwards;
+  opacity: 1;
+}
+.rb-sheet-ghost {
+  opacity: 0.28;
+  stroke-dasharray: 8 6;
+  animation: rb-dash 16s linear infinite;
+}
+@keyframes rb-fadein {
+  from { opacity: 0; stroke-dashoffset: 400; }
+  to   { opacity: 1; stroke-dashoffset: 0; }
+}
+@keyframes rb-dash {
+  to { stroke-dashoffset: -120; }
+}
+
+/* CTA ghost pill pulse */
+.rb-cta {
+  animation: rb-pulse 2.6s ease-in-out infinite;
+}
+@keyframes rb-pulse {
+  0%, 100% { opacity: 0.95; }
+  50%       { opacity: 0.65; }
+}
+
+/* Result card highlight on mount */
+.rb-result-card {
+  animation: rb-slidein 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rb-slidein {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Dimension text */
+.rb-dim-text {
+  fill: #d7b65d;
+  font-family: var(--font-poppins), Poppins, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.rb-label-text {
+  fill: #667085;
+  font-family: var(--font-poppins), Poppins, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+.rb-label-top {
+  fill: #c89d2a;
+}
+.rb-cta-text {
+  fill: #f6e7b4;
+  font-family: var(--font-poppins), Poppins, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-descend,
+  .rb-spin,
+  .rb-cta,
+  .rb-sheet-ghost {
+    animation: none;
+  }
+  .rb-sheet-show {
+    animation: none;
+  }
+}
