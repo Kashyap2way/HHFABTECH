@@ -18,8 +18,8 @@ export const HOW_IT_WORKS = [
     text: "Using the right-triangle formed by the half-span (a = PCD/2) and the vertical separation V: V = √(R_bend² − a²). This vertical separation directly determines how far the top roller needs to be from the bottom centreline.",
   },
   {
-    title: "Offset gauge reading",
-    text: "The machine gauge reads the top-roller position. When the roller is at its highest, the gauge reads H_max (96 mm by default). The required gauge reading is H_max − (C_vert_max − V), where C_vert_max is the roller-centre separation at maximum height.",
+    title: "Gauge reading",
+    text: "The gauge increases as the roller descends. At the highest position it reads H_ref (96 mm default). At the tangent point — roller just touching the sheet, no bending — it reads H_ref + (C_vert_max − r_top − r_bottom). Press further to bend. The required gauge is H_ref + (C_vert_max − V).",
   },
   {
     title: "Spring-back allowance",
@@ -46,7 +46,7 @@ export const FAQS = [
   },
   {
     q: "What does the reference height and reference offset mean?",
-    a: "The reference height is the vertical distance from the top-roller centre to the bottom-roller centreline when the top roller is at its highest mechanically available position. The reference offset (default 96 mm) is the gauge reading that corresponds to this highest position. These two figures calibrate your machine's coordinate system.",
+    a: "The reference height (C_vert_max) is the vertical distance from the top-roller centre to the bottom-roller centreline when the top roller is at its highest mechanically available position. The reference offset (default 96 mm) is the gauge reading at that highest position. As you press the roller DOWN, the gauge reading INCREASES from 96 mm. At the point where the roller just touches the sheet (tangent point, zero bending force) the gauge reads approximately 211 mm for the default machine — that is the starting point before actual bending begins.",
   },
   {
     q: "How do I account for spring-back?",

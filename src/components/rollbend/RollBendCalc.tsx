@@ -3,6 +3,7 @@
 import {
   ChevronDownIcon,
   ChevronUpIcon,
+  InfoIcon,
   RotateCcwIcon,
   SettingsIcon,
   TriangleAlertIcon,
@@ -10,7 +11,14 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import { Container } from "@/components/sections/Container";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_MACHINE, type MachineConfig, buildOffsetTable, calcOffsetForRadius, clamp, minAchievableRadius } from "@/lib/rollbend/math";
+import {
+  DEFAULT_MACHINE,
+  type MachineConfig,
+  buildOffsetTable,
+  calcOffsetForRadius,
+  minAchievableRadius,
+  tangentGauge,
+} from "@/lib/rollbend/math";
 import { cn } from "@/lib/utils";
 import { RollBendSvg } from "./RollBendSvg";
 
@@ -25,7 +33,7 @@ function fmt(n: number, dec = 1) {
   return n.toFixed(dec);
 }
 
-/* ── sub-components ─────────────────────────────────────────── */
+/* ── FieldRow ─────────────────────────────────────────────── */
 
 function FieldRow({
   label,
@@ -46,10 +54,7 @@ function FieldRow({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label
-        htmlFor={id}
-        className="text-[13px] font-semibold text-[#150f26]"
-      >
+      <label htmlFor={id} className="text-[13px] font-semibold text-[#150f26]">
         {label}
       </label>
       {hint && <p className="text-[11px] text-[#667085]">{hint}</p>}
@@ -74,10 +79,14 @@ function FieldRow({
           {unit}
         </span>
       </div>
-      {error && <p className="text-[11px] font-medium text-red-500">{error}</p>}
+      {error && (
+        <p className="text-[11px] font-medium text-red-500">{error}</p>
+      )}
     </div>
   );
 }
+
+/* ── MachineEditor ────────────────────────────────────────── */
 
 function MachineEditor({
   cfg,
@@ -92,7 +101,7 @@ function MachineEditor({
     D_t: String(cfg.D_t),
     C_bb: String(cfg.C_bb),
     C_vert_max: String(cfg.C_vert_max),
-    H_at_max: String(cfg.H_at_max),
+    H_ref: String(cfg.H_ref),
   });
 
   const apply = () => {
@@ -100,14 +109,14 @@ function MachineEditor({
     const D_t = parseFloat(local.D_t);
     const C_bb = parseFloat(local.C_bb);
     const C_vert_max = parseFloat(local.C_vert_max);
-    const H_at_max = parseFloat(local.H_at_max);
+    const H_ref = parseFloat(local.H_ref);
     if (
-      [D_b, D_t, C_bb, C_vert_max, H_at_max].some(
+      [D_b, D_t, C_bb, C_vert_max, H_ref].some(
         (n) => !Number.isFinite(n) || n <= 0,
       )
     )
       return;
-    onChange({ D_b, D_t, C_bb, C_vert_max, H_at_max });
+    onChange({ D_b, D_t, C_bb, C_vert_max, H_ref });
     setOpen(false);
   };
 
@@ -129,7 +138,7 @@ function MachineEditor({
             Machine configuration
           </span>
           <span className="block text-[12px] text-[#667085]">
-            Roller diameters, PCD, reference height &amp; offset
+            Roller diameters · PCD · reference height &amp; gauge offset
           </span>
         </span>
         {open ? (
@@ -170,24 +179,47 @@ function MachineEditor({
               unit="mm"
               value={local.C_bb}
               onChange={set("C_bb")}
-              hint="Centre-to-centre of bottom rollers"
+              hint="Centre-to-centre of the two bottom rollers"
             />
             <FieldRow
               id="cfg-cv"
-              label="Reference height"
+              label="Reference height (C_vert_max)"
               unit="mm"
               value={local.C_vert_max}
               onChange={set("C_vert_max")}
-              hint="Top-roller centre to bottom-line at highest position"
+              hint="Top-roller centre to bottom-roller centreline at highest position"
             />
             <FieldRow
-              id="cfg-hmax"
-              label="Reference offset"
+              id="cfg-href"
+              label="Reference gauge reading"
               unit="mm"
-              value={local.H_at_max}
-              onChange={set("H_at_max")}
-              hint="Gauge reading at the highest position"
+              value={local.H_ref}
+              onChange={set("H_ref")}
+              hint="Gauge reading when roller is at its highest position"
             />
+          </div>
+          {/* Convention note */}
+          <div className="mx-5 mb-5 flex gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+            <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue-500" />
+            <p className="text-[12px] leading-relaxed text-blue-700">
+              <strong>Gauge convention:</strong> The gauge reads{" "}
+              <strong>{local.H_ref} mm</strong> when the top roller is at its
+              highest. As the roller is <em>pressed down</em>, the reading{" "}
+              <em>increases</em> from that value. At the tangent point (rollers
+              just touching the sheet) the gauge will read approximately{" "}
+              <strong>
+                {local.C_vert_max && local.H_ref && local.D_t && local.D_b
+                  ? (
+                      parseFloat(local.H_ref) +
+                      parseFloat(local.C_vert_max) -
+                      parseFloat(local.D_t) / 2 -
+                      parseFloat(local.D_b) / 2
+                    ).toFixed(0)
+                  : "—"}{" "}
+                mm
+              </strong>
+              . Beyond that, the roller bends the sheet.
+            </p>
           </div>
           <div className="flex gap-3 px-5 pb-5">
             <Button
@@ -203,12 +235,13 @@ function MachineEditor({
               variant="ghost"
               size="sm"
               onClick={() => {
+                const d = DEFAULT_MACHINE;
                 setLocal({
-                  D_b: String(DEFAULT_MACHINE.D_b),
-                  D_t: String(DEFAULT_MACHINE.D_t),
-                  C_bb: String(DEFAULT_MACHINE.C_bb),
-                  C_vert_max: String(DEFAULT_MACHINE.C_vert_max),
-                  H_at_max: String(DEFAULT_MACHINE.H_at_max),
+                  D_b: String(d.D_b),
+                  D_t: String(d.D_t),
+                  C_bb: String(d.C_bb),
+                  C_vert_max: String(d.C_vert_max),
+                  H_ref: String(d.H_ref),
                 });
                 onChange(DEFAULT_MACHINE);
                 setOpen(false);
@@ -224,11 +257,19 @@ function MachineEditor({
   );
 }
 
+/* ── ResultCard ───────────────────────────────────────────── */
+
 function ResultCard({
   result,
+  t,
+  cfg,
 }: {
   result: ReturnType<typeof calcOffsetForRadius>;
+  t: number;
+  cfg: MachineConfig;
 }) {
+  const touchGauge = tangentGauge(t, cfg);
+
   if (!result.feasible) {
     return (
       <div className="flex gap-3 rounded-2xl border border-red-200 bg-red-50 p-5">
@@ -247,27 +288,48 @@ function ResultCard({
 
   return (
     <div className="rb-result-card overflow-hidden rounded-2xl bg-[#150f26]">
-      {/* Gradient stripe */}
       <div className="h-1 bg-gradient-to-r from-[#f4b400] via-[#c89d2a] to-[#43236f]" />
       <div className="p-5 sm:p-6">
         <p className="text-[11px] font-extrabold tracking-[0.18em] text-gold uppercase">
-          Offset reading
+          Set gauge to
         </p>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="text-5xl font-bold tabular-nums text-white">
-            {fmt(result.H, 1)}
+            {fmt(result.gauge, 1)}
           </span>
           <span className="text-xl font-semibold text-[#d7b65d]">mm</span>
         </div>
         <p className="mt-1 text-[13px] text-white/60">
-          Set your top-roller gauge to this reading
+          Gauge reads{" "}
+          <span className="font-semibold text-white/80">
+            {fmt(touchGauge, 0)} mm
+          </span>{" "}
+          when roller just touches the {t} mm sheet (zero bend) —&nbsp;press
+          further to this value to achieve the target radius.
         </p>
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: "Inside radius", val: `${fmt(result.R_inside, 1)} mm` },
-            { label: "Neutral-axis R", val: `${fmt(result.R_neutral, 1)} mm` },
-            { label: "Vertical sep. V", val: `${fmt(result.V, 1)} mm` },
+            {
+              label: "Inside radius",
+              val: `${fmt(result.R_inside, 1)} mm`,
+              hi: false,
+            },
+            {
+              label: "Neutral-axis R",
+              val: `${fmt(result.R_neutral, 1)} mm`,
+              hi: false,
+            },
+            {
+              label: "Displacement",
+              val: `${fmt(result.displacement, 1)} mm`,
+              hi: false,
+            },
+            {
+              label: "Vert. sep. V",
+              val: `${fmt(result.V, 1)} mm`,
+              hi: false,
+            },
           ].map(({ label, val }) => (
             <div
               key={label}
@@ -285,17 +347,17 @@ function ResultCard({
   );
 }
 
-function OffsetTable({
-  t,
-  cfg,
-}: {
-  t: number;
-  cfg: MachineConfig;
-}) {
+/* ── OffsetTable ──────────────────────────────────────────── */
+
+function OffsetTable({ t, cfg }: { t: number; cfg: MachineConfig }) {
   const rows = useMemo(() => {
-    const minR = Math.max(50, Math.ceil(minAchievableRadius(cfg) / 100) * 100);
-    const rows = buildOffsetTable(minR, minR + 2000, 100, t, cfg);
-    return rows.filter((r) => r.feasible).slice(0, 20);
+    const minR = Math.max(
+      50,
+      Math.ceil(minAchievableRadius(cfg, t) / 50) * 50,
+    );
+    return buildOffsetTable(minR, minR + 2500, 100, t, cfg)
+      .filter((r) => r.feasible)
+      .slice(0, 25);
   }, [t, cfg]);
 
   if (rows.length === 0) return null;
@@ -305,18 +367,22 @@ function OffsetTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-[#e4e7ec] bg-[#f9fafb]">
-            <th className="px-4 py-3 text-left text-[12px] font-semibold tracking-wide text-[#667085] uppercase">
-              Inside radius (mm)
-            </th>
-            <th className="px-4 py-3 text-left text-[12px] font-semibold tracking-wide text-[#667085] uppercase">
-              Offset reading (mm)
-            </th>
-            <th className="hidden px-4 py-3 text-left text-[12px] font-semibold tracking-wide text-[#667085] uppercase sm:table-cell">
-              Neutral-axis R (mm)
-            </th>
-            <th className="hidden px-4 py-3 text-left text-[12px] font-semibold tracking-wide text-[#667085] uppercase md:table-cell">
-              Vert. sep. V (mm)
-            </th>
+            {[
+              "Inside radius (mm)",
+              "Gauge reading (mm)",
+              "Displacement (mm)",
+              "Vert. sep. V (mm)",
+            ].map((h, i) => (
+              <th
+                key={h}
+                className={cn(
+                  "px-4 py-3 text-left text-[12px] font-semibold tracking-wide text-[#667085] uppercase",
+                  i > 1 && "hidden sm:table-cell",
+                )}
+              >
+                {h}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -332,12 +398,12 @@ function OffsetTable({
                 {fmt(r.R_inside, 0)}
               </td>
               <td className="px-4 py-2.5 font-bold text-[#150f26]">
-                {fmt(r.H, 1)}
+                {fmt(r.gauge, 1)}
               </td>
               <td className="hidden px-4 py-2.5 text-[#667085] sm:table-cell">
-                {fmt(r.R_neutral, 1)}
+                {fmt(r.displacement, 1)}
               </td>
-              <td className="hidden px-4 py-2.5 text-[#667085] md:table-cell">
+              <td className="hidden px-4 py-2.5 text-[#667085] sm:table-cell">
                 {fmt(r.V, 1)}
               </td>
             </tr>
@@ -348,13 +414,12 @@ function OffsetTable({
   );
 }
 
-/* ── Main Calculator ──────────────────────────────────────────── */
+/* ── Main Calculator ──────────────────────────────────────── */
 
 export function RollBendCalc() {
   const [cfg, setCfg] = useState<MachineConfig>(DEFAULT_MACHINE);
   const [radiusStr, setRadiusStr] = useState("");
   const [thickStr, setThickStr] = useState("");
-  const [showTable, setShowTable] = useState(false);
 
   const radiusVal = parsePos(radiusStr);
   const thickVal = parsePos(thickStr);
@@ -377,10 +442,9 @@ export function RollBendCalc() {
   return (
     <div className="bg-[#f6f7fa] pb-16 md:pb-24">
       <Container className="relative z-[2] -mt-8 md:-mt-10">
-        {/* Main card */}
         <div className="overflow-hidden rounded-3xl border border-[#111827]/[0.08] bg-white/[0.97] shadow-[0_24px_70px_rgb(16_24_40/0.12)]">
 
-          {/* ── Header strip ── */}
+          {/* ── Step 01: Configure ── */}
           <div className="border-b border-[#eaecf0] p-5 sm:p-[30px]">
             <p className="mb-1.5 text-[11px] font-extrabold tracking-[0.15em] text-gold-dark uppercase">
               01 / Configure
@@ -389,24 +453,25 @@ export function RollBendCalc() {
               Machine setup
             </h2>
             <p className="mt-1.5 text-[13px] text-[#667085]">
-              Default values match a standard 3-roller pyramid machine. Edit if your machine differs.
+              Default values match the specified 3-roller pyramid machine. Edit
+              any value to match your machine, then press Apply.
             </p>
             <div className="mt-5">
               <MachineEditor cfg={cfg} onChange={setCfg} />
             </div>
           </div>
 
-          {/* ── Workspace ── */}
+          {/* ── Step 02: Inputs + SVG ── */}
           <section
             aria-labelledby="rb-workspace-title"
             className="grid lg:min-h-[520px] lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)]"
           >
-            {/* SVG preview column */}
+            {/* SVG column */}
             <div className="border-b border-[#eaecf0] bg-[radial-gradient(circle_at_50%_30%,rgb(255_255_255/0.98),rgb(246_248_251/0.94))] p-5 sm:p-[34px] lg:border-r lg:border-b-0">
               <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
                 <RollBendSvg
                   cfg={cfg}
-                  H={result?.H ?? null}
+                  gauge={result?.gauge ?? null}
                   R_inside={result?.R_inside ?? null}
                   t={thickVal ?? 6}
                   feasible={result?.feasible ?? true}
@@ -423,10 +488,11 @@ export function RollBendCalc() {
                 id="rb-workspace-title"
                 className="text-xl font-bold text-[#150f26]"
               >
-                Enter sheet & bend details
+                Enter sheet &amp; bend details
               </h2>
               <p className="mt-1.5 mb-6 text-[13px] leading-relaxed text-[#667085]">
-                Inside radius is the inner face radius of the finished bend. Sheet thickness is the nominal thickness.
+                Inside radius is the inner face of the finished bend. Sheet
+                thickness is the nominal plate thickness.
               </p>
 
               <div className="grid gap-5">
@@ -450,21 +516,40 @@ export function RollBendCalc() {
                 />
               </div>
 
+              {/* Sheet length note */}
+              <div className="mt-4 flex gap-2 rounded-xl border border-brand/10 bg-[#fbfaff] px-4 py-3">
+                <InfoIcon className="mt-0.5 size-4 shrink-0 text-brand" />
+                <div>
+                  <p className="text-[12px] font-semibold text-brand">
+                    Does sheet length affect the radius?
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-[#667085]">
+                    <strong>No.</strong> The same gauge reading produces the same
+                    curvature regardless of sheet length. Length only determines
+                    how many degrees of arc you get per pass. For a full cylinder
+                    you need sheet length ≥ 2π × R_neutral (the circumference).
+                  </p>
+                </div>
+              </div>
+
               {/* Springback tip */}
-              <div className="mt-5 rounded-xl border border-brand/10 bg-[#fbfaff] px-4 py-3">
-                <p className="text-[12px] font-semibold text-brand">
-                  Springback tip
-                </p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-[#667085]">
-                  Metals spring outward after bending. Enter a slightly smaller radius than you need:
-                  mild steel −3–5%, stainless −5–10%, aluminium −3–6%.
-                </p>
+              <div className="mt-3 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <InfoIcon className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                <div>
+                  <p className="text-[12px] font-semibold text-amber-700">
+                    Springback
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-amber-700/80">
+                    Metals spring back after bending. Enter a smaller radius than
+                    you need: mild steel −3–5%, stainless −5–10%, aluminium −3–6%.
+                  </p>
+                </div>
               </div>
 
               {/* Result */}
               <div className="mt-6">
                 {result ? (
-                  <ResultCard result={result} />
+                  <ResultCard result={result} t={thickVal ?? 0} cfg={cfg} />
                 ) : (
                   <div className="flex h-[120px] items-center justify-center rounded-2xl border border-dashed border-[#d0d5dd] bg-[#f9fafb] text-[13px] text-[#98a2b3]">
                     Enter radius &amp; thickness to calculate
@@ -472,8 +557,7 @@ export function RollBendCalc() {
                 )}
               </div>
 
-              {/* Reset */}
-              <div className="mt-5 flex items-center gap-3">
+              <div className="mt-5">
                 <Button
                   type="button"
                   variant="ghost"
@@ -488,43 +572,30 @@ export function RollBendCalc() {
             </div>
           </section>
 
-          {/* ── Offset table ── */}
+          {/* ── Step 03: Reference table ── */}
           <section
             aria-labelledby="rb-table-title"
             className="border-t border-[#eaecf0] bg-[#fcfcfd] p-5 sm:p-[30px]"
           >
             <div className="mb-5">
               <p className="mb-1.5 text-[11px] font-extrabold tracking-[0.15em] text-gold-dark uppercase">
-                03 / Reference
+                03 / Reference table
               </p>
               <h2
                 id="rb-table-title"
                 className="text-2xl font-bold leading-tight text-[#150f26]"
               >
-                Offset table
+                Gauge readings for a range of radii
               </h2>
               <p className="mt-1.5 text-[13px] text-[#667085]">
-                Pre-computed offset readings for a range of radii with thickness{" "}
-                <strong>{thickVal ? `${thickVal} mm` : "—"}</strong>. Enter a thickness above to generate.
+                Gauge readings increase as you press the roller down. Sheet
+                thickness:{" "}
+                <strong>{thickVal ? `${thickVal} mm` : "enter thickness above"}</strong>.
               </p>
             </div>
 
             {thickVal ? (
-              <>
-                <OffsetTable t={thickVal} cfg={cfg} />
-                <button
-                  type="button"
-                  onClick={() => setShowTable((s) => !s)}
-                  className="mt-3 text-[13px] font-semibold text-brand hover:underline"
-                >
-                  {showTable ? "Hide" : "Show full table (100 rows)"}
-                </button>
-                {showTable && (
-                  <div className="mt-3">
-                    <OffsetTable t={thickVal} cfg={cfg} />
-                  </div>
-                )}
-              </>
+              <OffsetTable t={thickVal} cfg={cfg} />
             ) : (
               <div className="flex h-20 items-center justify-center rounded-2xl border border-dashed border-[#d0d5dd] bg-[#f9fafb] text-[13px] text-[#98a2b3]">
                 Enter sheet thickness to generate the table

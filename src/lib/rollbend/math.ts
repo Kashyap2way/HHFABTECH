@@ -1,43 +1,48 @@
 /**
  * Roll Bending Offset Calculator — Core Mathematics
  *
- * Geometry for a 3-roller pyramid/pinch bending machine:
- *   - Two driven bottom rollers of equal diameter (D_b), spaced at PCD distance (C_bb)
- *   - One top adjustable roller of diameter (D_t), above the bottom pair centreline
- *   - Offset height (H) = vertical displacement of the top roller downward from its
- *     highest mechanical position (reading on a gauge / DRO / depth screw)
+ * Machine geometry (3-roller pyramid / "pinch" type):
+ *   - Two fixed driven bottom rollers, equal diameter D_b, centres spaced PCD = C_bb apart.
+ *   - One adjustable top roller, diameter D_t, whose centre sits directly above the
+ *     mid-point between the bottom two. It is lowered to press the sheet.
  *
- * The relationship that ties everything together:
- *   The effective bending radius R_eff is the radius the neutral axis of the sheet
- *   bends to. It equals the distance from the top-roller centreline to the common
- *   centreline of the two bottom rollers, minus half the top-roller radius, minus
- *   half the bottom-roller radius, minus the sheet thickness t.
+ * GAUGE CONVENTION (as confirmed by machine behaviour):
+ *   The gauge/DRO/depth-screw counts the TOTAL height of the top-roller centre
+ *   above some fixed datum, expressed as an offset reading.
+ *   - At the highest mechanical position: roller-centre-to-bottom-centreline = C_vert_max
+ *     and the gauge reads H_ref (96 mm in the default machine).
+ *   - As the roller is pressed DOWN, V decreases and the gauge reading INCREASES.
+ *   - Formula:  gauge = H_ref + (C_vert_max − V)
+ *               V     = C_vert_max − (gauge − H_ref)
  *
- *   Let:
- *     r_t  = D_t / 2         (top roller radius)
- *     r_b  = D_b / 2         (bottom roller radius)
- *     a    = C_bb / 2        (half-span between bottom roller centres)
- *     H_max = max_offset     (gauge reading when top roller is at highest position, 96 mm default)
- *     H    = offset reading  (what we want to calculate)
+ * Example (default machine):
+ *   C_vert_max = 250 mm, H_ref = 96 mm
+ *   At highest:  V = 250, gauge = 96 + (250−250) = 96
+ *   Sheet-tangent (V = r_t + r_b = 75+60 = 135 mm):
+ *     gauge = 96 + (250−135) = 96 + 115 = 211  ← rollers just touching, R = ∞
+ *   Min radius (roller as far down as stroke allows):
+ *     gauge approaches 96 + 250 − (r_t + r_b) = 211 mm as theoretical limit
  *
- *   At any offset H the vertical distance from top-roller centre to the
- *   bottom-roller centre-line is:
- *     V(H) = C_vert_max - H         where C_vert_max = top-to-bottomline at H=0 (max up)
+ * BENDING GEOMETRY:
+ *   r_t   = D_t / 2  (top roller radius)
+ *   r_b   = D_b / 2  (bottom roller radius)
+ *   a     = C_bb / 2 (half-span, bottom roller centres)
  *
- *   From geometry the bending centre-to-roller-contact radius is:
- *     Rbend(H) = √( V(H)² + a² )   — distance from top-roller centre to each
- *                                      bottom-roller contact point along the neutral axis
- *   But the actual neutral-axis bending radius is:
- *     R_neutral = Rbend(H) - r_t - r_b   (subtract the two roller radii)
+ *   V     = vertical separation of top-roller centre to bottom-roller centreline
+ *   R_bend = √(V² + a²)              — hypotenuse of the roller-triangle
+ *   R_neutral = R_bend − r_t − r_b   — neutral-axis bending radius
+ *   R_inside  = R_neutral − t/2      — inside face radius of the bent sheet
  *
- *   And the inside radius of the bent sheet is:
- *     R_inside = R_neutral - t/2
+ * TO SOLVE for gauge given a desired inside radius:
+ *   R_neutral = R_inside + t/2
+ *   R_bend    = R_neutral + r_t + r_b
+ *   V         = √(R_bend² − a²)
+ *   gauge     = H_ref + (C_vert_max − V)
  *
- *   The relationship we use to SOLVE for H given a desired R:
- *     R_neutral_desired = R_desired + t/2
- *     Rbend_desired     = R_neutral_desired + r_t + r_b
- *     V_desired         = √( Rbend_desired² - a² )
- *     H_desired         = C_vert_max - V_desired
+ * SHEET LENGTH: does NOT affect the produced radius. The same gauge reading
+ * produces the same curvature on any sheet length. Sheet length only determines
+ * how many degrees of arc you get per pass (arc angle = sheet_length / R_neutral).
+ * For a full cylinder you need sheet_length ≥ 2π × R_neutral.
  */
 
 export interface MachineConfig {
@@ -45,13 +50,14 @@ export interface MachineConfig {
   D_b: number;
   /** Top roller diameter in mm */
   D_t: number;
-  /** Centre-to-centre distance (PCD) between the two bottom rollers, mm */
+  /** Centre-to-centre PCD between the two bottom rollers, mm */
   C_bb: number;
-  /** Vertical centre-to-centre distance from top roller to bottom-roller centreline
-   *  when the top roller is at its HIGHEST mechanical position, mm */
+  /** Vertical centre-to-centre from top roller to bottom-roller centreline
+   *  when the top roller is at its HIGHEST position, mm */
   C_vert_max: number;
-  /** Gauge/offset reading that corresponds to the highest position (usually 96 mm) */
-  H_at_max: number;
+  /** Gauge reading that corresponds to the highest (reference) position, mm
+   *  The gauge increases as the roller descends. */
+  H_ref: number;
 }
 
 export const DEFAULT_MACHINE: MachineConfig = {
@@ -59,29 +65,30 @@ export const DEFAULT_MACHINE: MachineConfig = {
   D_t: 150,
   C_bb: 260,
   C_vert_max: 250,
-  H_at_max: 96,
+  H_ref: 96,
 };
 
 export interface BendResult {
   /** Requested inside radius, mm */
   R_inside: number;
-  /** Neutral-axis radius, mm */
+  /** Neutral-axis bending radius, mm */
   R_neutral: number;
-  /** Distance from top-roller centre to bottom-roller contact (geometric), mm */
+  /** Geometric distance from top-roller centre to bottom-roller contact point, mm */
   R_bend: number;
-  /** Vertical separation of roller centres at this offset, mm */
+  /** Vertical separation of roller centres, mm */
   V: number;
-  /** Offset height reading (gauge), mm */
-  H: number;
-  /** Whether this result is geometrically achievable with this machine */
+  /** Gauge reading to set on the machine, mm */
+  gauge: number;
+  /** Downward displacement from the highest position, mm (= gauge − H_ref) */
+  displacement: number;
+  /** Whether this result is geometrically achievable */
   feasible: boolean;
-  /** Human-readable note if not feasible */
+  /** Human-readable note when not feasible */
   note?: string;
 }
 
 /**
- * Given desired inside radius R_inside and sheet thickness t,
- * return the required offset height reading H.
+ * Given desired inside radius and sheet thickness, return the gauge reading to set.
  */
 export function calcOffsetForRadius(
   R_inside: number,
@@ -92,64 +99,99 @@ export function calcOffsetForRadius(
   const r_b = cfg.D_b / 2;
   const a = cfg.C_bb / 2;
 
-  // Neutral-axis radius (mid-sheet)
   const R_neutral = R_inside + t / 2;
-
-  // Distance from top-roller centre to the bending arc centre
   const R_bend = R_neutral + r_t + r_b;
 
-  // Required vertical separation of roller centres
   const v2 = R_bend * R_bend - a * a;
 
+  // Geometry: R_bend must be > a (half-span), otherwise the triangle is impossible.
   if (v2 <= 0) {
     return {
       R_inside,
       R_neutral,
       R_bend,
       V: 0,
-      H: 0,
+      gauge: 0,
+      displacement: 0,
       feasible: false,
-      note: `The span between bottom rollers (${cfg.C_bb} mm) is too wide for this radius. Reduce the bottom-roller span or use a larger radius.`,
+      note: `The bottom-roller half-span (${a} mm) exceeds the geometric bending radius (${R_bend.toFixed(1)} mm). This combination of roller spacing and target radius is physically impossible — widen the target radius or reduce the PCD.`,
     };
   }
 
   const V = Math.sqrt(v2);
-  // Offset = how much we move the top roller DOWN from its highest position
-  const H = cfg.C_vert_max - V;
 
-  // The gauge reading is H_at_max when roller is at highest (V = C_vert_max),
-  // and decreases as we move roller down (H increases).
-  // Gauge reading = H_at_max - H  (reading goes lower as the roller comes down more)
-  // Wait — re-read spec: "at highest position offset reading is 96 mm"
-  // So the gauge counts DOWN from 96 as roller descends (96 means roller all the way up)
-  // Gauge = H_at_max - H
-  const gauge = cfg.H_at_max - H;
+  // gauge = H_ref + (C_vert_max − V)
+  // This is > H_ref when roller is pressed down (V < C_vert_max).
+  const displacement = cfg.C_vert_max - V; // how far down the roller has moved
+  const gauge = cfg.H_ref + displacement;
 
   let feasible = true;
   let note: string | undefined;
 
-  if (H < 0) {
+  // V > C_vert_max means roller would need to be ABOVE its highest position — impossible.
+  if (V > cfg.C_vert_max) {
     feasible = false;
-    note = `The required vertical roller separation (${V.toFixed(1)} mm) is greater than the maximum (${cfg.C_vert_max} mm). The desired radius is too large for this machine — it exceeds the roller geometry at maximum height.`;
-  } else if (gauge < 0) {
-    feasible = false;
-    note = `Offset reading would be negative (${gauge.toFixed(1)} mm). The required radius is larger than the machine can produce — raise the top roller further.`;
+    note = `Required vertical separation (${V.toFixed(1)} mm) exceeds the machine maximum (${cfg.C_vert_max} mm). The target radius is too large — the top roller cannot reach high enough. Use a machine with a greater reference height.`;
   }
 
-  return {
-    R_inside,
-    R_neutral,
-    R_bend,
-    V,
-    H: gauge, // return the gauge reading
-    feasible,
-    note,
-  };
+  // V < r_t + r_b means rollers would physically overlap — impossible.
+  const minV = r_t + r_b;
+  if (V < minV) {
+    feasible = false;
+    note = `Required V (${V.toFixed(1)} mm) is less than the sum of roller radii (${minV} mm). The target radius is smaller than the physical minimum for this machine.`;
+  }
+
+  return { R_inside, R_neutral, R_bend, V, gauge, displacement, feasible, note };
 }
 
 /**
- * Generate a table of offset readings for a range of radii,
- * useful for the display table (every 50 mm step, plus the target).
+ * Back-calculate the inside radius produced by a given gauge reading.
+ */
+export function radiusFromGauge(
+  gauge: number,
+  t: number,
+  cfg: MachineConfig,
+): number {
+  const r_t = cfg.D_t / 2;
+  const r_b = cfg.D_b / 2;
+  const a = cfg.C_bb / 2;
+  const displacement = gauge - cfg.H_ref;      // how far down from reference
+  const V = cfg.C_vert_max - displacement;      // vertical separation
+  const R_bend = Math.sqrt(V * V + a * a);
+  const R_neutral = R_bend - r_t - r_b;
+  return R_neutral - t / 2;                    // inside-face radius
+}
+
+/**
+ * Minimum achievable inside radius (roller fully descended to minimum V = r_t + r_b).
+ * t = 0 gives the absolute minimum neutral-axis radius.
+ */
+export function minAchievableRadius(cfg: MachineConfig, t = 0): number {
+  const r_t = cfg.D_t / 2;
+  const r_b = cfg.D_b / 2;
+  const a = cfg.C_bb / 2;
+  // Minimum V is when rollers just touch: V_min = r_t + r_b
+  const V_min = r_t + r_b;
+  const R_bend_min = Math.sqrt(V_min * V_min + a * a);
+  return R_bend_min - r_t - r_b - t / 2;
+}
+
+/**
+ * Gauge reading when the top roller just touches the sheet surface
+ * (infinite radius — straight sheet, rollers tangent).
+ * This is the gauge you set before you start pressing.
+ */
+export function tangentGauge(t: number, cfg: MachineConfig): number {
+  const r_t = cfg.D_t / 2;
+  const r_b = cfg.D_b / 2;
+  // At tangency: V = r_t + r_b + t  (outer faces just touch the sheet)
+  const V_tangent = r_t + r_b + t;
+  const displacement = cfg.C_vert_max - V_tangent;
+  return cfg.H_ref + displacement;
+}
+
+/**
+ * Build a reference table of gauge readings for a range of inside radii.
  */
 export function buildOffsetTable(
   R_min: number,
@@ -165,44 +207,6 @@ export function buildOffsetTable(
   return rows;
 }
 
-/**
- * From a gauge reading H, back-calculate what inside radius results.
- */
-export function radiusFromOffset(
-  H_gauge: number,
-  t: number,
-  cfg: MachineConfig,
-): number {
-  const r_t = cfg.D_t / 2;
-  const r_b = cfg.D_b / 2;
-  const a = cfg.C_bb / 2;
-  const H = cfg.H_at_max - H_gauge; // actual downward displacement
-  const V = cfg.C_vert_max - H;
-  const R_bend = Math.sqrt(V * V + a * a);
-  const R_neutral = R_bend - r_t - r_b;
-  const R_inside = R_neutral - t / 2;
-  return R_inside;
-}
-
-/** Clamp a number between min and max */
-export function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
-
-/** Convert bend radius to arc length for a given arc angle in degrees */
-export function arcLength(R: number, angleDeg: number): number {
-  return (R * angleDeg * Math.PI) / 180;
-}
-
-/** Minimum inside radius achievable by the machine (top roller fully down) */
-export function minAchievableRadius(cfg: MachineConfig): number {
-  // At maximum downward position: V approaches r_t + r_b (rollers nearly touching)
-  // We use H = H_at_max as the max stroke; gauge = 0 means roller is as far down as possible
-  const H_down = cfg.H_at_max; // full stroke down
-  const V = cfg.C_vert_max - H_down;
-  const r_t = cfg.D_t / 2;
-  const r_b = cfg.D_b / 2;
-  const a = cfg.C_bb / 2;
-  const R_bend = Math.sqrt(V * V + a * a);
-  return R_bend - r_t - r_b - 0; // t=0 gives neutral-axis = inside-radius minimum
+export function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
 }

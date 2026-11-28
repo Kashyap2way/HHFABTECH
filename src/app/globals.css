@@ -167,27 +167,28 @@
    Motion utilities (all disabled under prefers-reduced-motion)
    ========================================================================== */
 
-/* Hero crossfade: 4 slides, 6s each */
+/* Hero crossfade: 4 slides, 6s each = 24s total cycle.
+   Each slide's visible window: fade-in 0%→4% (1s), hold 4%→22% (4.3s), fade-out 22%→26% (1s).
+   The 26%→100% tail is opacity:0 for the remaining 3 cycles while other slides show.
+
+   Slide 1 (no delay): starts at 0s, visible from ~1s, fades out at ~6.2s
+   Slide 2 (6s delay): visible 7s→12.2s
+   Slide 3 (12s delay): visible 13s→18.2s
+   Slide 4 (18s delay): visible 19s→24.2s — the .2s overlap at the loop boundary is intentional:
+     slide 4 is still fading out as slide 1 starts fading in, giving a clean crossfade with no gap.
+
+   animation-fill-mode: backwards on :first-child allows opacity:1 to show before first tick. */
 @keyframes hero-fade {
-  0% {
-    opacity: 0;
-    transform: scale(1.06);
-  }
-  4%,
-  25% {
-    opacity: 1;
-  }
-  29%,
-  100% {
-    opacity: 0;
-    transform: scale(1);
-  }
+  0%        { opacity: 0; transform: scale(1.055); }
+  4%, 22%   { opacity: 1; transform: scale(1); }
+  26%, 100% { opacity: 0; transform: scale(1); }
 }
 @utility hero-slide {
   opacity: 0;
   animation: hero-fade 24s linear infinite;
   &:first-child {
-    opacity: 1;
+    /* Show immediately before the animation's first tick, then the keyframe takes over */
+    animation-fill-mode: backwards;
   }
   /* Phones only download the first slide, so keep it static there */
   @media (max-width: 47.99rem) {

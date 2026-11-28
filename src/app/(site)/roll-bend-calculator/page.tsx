@@ -140,9 +140,9 @@ export default function RollBendPage() {
               },
               {
                 step: "4",
-                title: "Offset reading",
-                formula: "H_gauge = H_ref − ( C_vert_max − V )",
-                desc: "H_ref is the gauge value at the highest roller position (96 mm by default). C_vert_max is the roller-centre separation at that position. The required downward displacement is C_vert_max − V, so the gauge reads H_ref minus that value.",
+                title: "Gauge reading (increases as roller descends)",
+                formula: "gauge = H_ref + (C_vert_max − V)",
+                desc: "H_ref is the gauge when the roller is at its highest (96 mm default). As you press the roller DOWN, V decreases and the gauge reading INCREASES. At the tangent point — rollers just touching the sheet, zero bending force — gauge = H_ref + (C_vert_max − r_top − r_bottom) = 211 mm for the default machine. Press further to bend.",
               },
             ].map(({ step, title, formula, desc }) => (
               <div
@@ -192,7 +192,7 @@ export default function RollBendPage() {
                   { sym: "a", def: "Half bottom-roller PCD = C_bb / 2 (mm)" },
                   { sym: "V", def: "Vertical centre separation = √(R_bend² − a²) (mm)" },
                   { sym: "C_vert_max", def: "Roller-centre separation at highest position (mm)" },
-                  { sym: "H_gauge", def: "Required offset gauge reading (mm)" },
+                  { sym: "H_gauge", def: "Required gauge reading = H_ref + (C_vert_max − V). Increases as roller descends (mm)" },
                 ],
               ].map((col, ci) => (
                 <ul key={ci} className="divide-y divide-[#f2f4f7]">
