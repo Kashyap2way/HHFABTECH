@@ -167,28 +167,27 @@
    Motion utilities (all disabled under prefers-reduced-motion)
    ========================================================================== */
 
-/* Hero crossfade: 4 slides, 6s each = 24s total cycle.
-   Each slide's visible window: fade-in 0%→4% (1s), hold 4%→22% (4.3s), fade-out 22%→26% (1s).
-   The 26%→100% tail is opacity:0 for the remaining 3 cycles while other slides show.
-
-   Slide 1 (no delay): starts at 0s, visible from ~1s, fades out at ~6.2s
-   Slide 2 (6s delay): visible 7s→12.2s
-   Slide 3 (12s delay): visible 13s→18.2s
-   Slide 4 (18s delay): visible 19s→24.2s — the .2s overlap at the loop boundary is intentional:
-     slide 4 is still fading out as slide 1 starts fading in, giving a clean crossfade with no gap.
-
-   animation-fill-mode: backwards on :first-child allows opacity:1 to show before first tick. */
+/* Hero crossfade: 4 slides, 6s each */
 @keyframes hero-fade {
-  0%        { opacity: 0; transform: scale(1.055); }
-  4%, 22%   { opacity: 1; transform: scale(1); }
-  26%, 100% { opacity: 0; transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  4%,
+  25% {
+    opacity: 1;
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
 }
 @utility hero-slide {
   opacity: 0;
   animation: hero-fade 24s linear infinite;
   &:first-child {
-    /* Show immediately before the animation's first tick, then the keyframe takes over */
-    animation-fill-mode: backwards;
+    opacity: 1;
   }
   /* Phones only download the first slide, so keep it static there */
   @media (max-width: 47.99rem) {
@@ -417,100 +416,54 @@
   }
 }
 
-/* ==========================================================================
-   Roll Bend Offset Calculator — SVG animations
-   ========================================================================== */
-
-/* Top roller descend pulse when result is active */
-.rb-descend {
-  animation: rb-bounce 3.2s ease-in-out infinite;
-  will-change: transform;
+/* ---------- Tools dial (header) ---------- */
+@keyframes tools-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
-@keyframes rb-bounce {
-  0%, 100% { transform: translateY(0); }
-  48%       { transform: translateY(3px); }
-  52%       { transform: translateY(3px); }
+@keyframes tools-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
-
-/* Bottom roller spin marks when result is active */
-.rb-spin {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: rb-rotate 2.4s linear infinite;
+@keyframes tools-panel {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.96); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 }
-@keyframes rb-rotate {
+@keyframes dvd-spin {
   to { transform: rotate(360deg); }
 }
-
-/* Sheet fade-in when result first appears */
-.rb-sheet-show {
-  animation: rb-fadein 0.5s ease-out forwards;
-  opacity: 1;
+.tools-spiral {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tools-draw 1s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
 }
-.rb-sheet-ghost {
-  opacity: 0.28;
-  stroke-dasharray: 8 6;
-  animation: rb-dash 16s linear infinite;
+.tools-node {
+  opacity: 0;
+  animation: tools-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
-@keyframes rb-fadein {
-  from { opacity: 0; stroke-dashoffset: 400; }
-  to   { opacity: 1; stroke-dashoffset: 0; }
+.tools-panel-in {
+  animation: tools-panel 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes rb-dash {
-  to { stroke-dashoffset: -120; }
+.dvd-spin {
+  animation: dvd-spin 16s linear infinite;
 }
-
-/* CTA ghost pill pulse */
-.rb-cta {
-  animation: rb-pulse 2.6s ease-in-out infinite;
-}
-@keyframes rb-pulse {
-  0%, 100% { opacity: 0.95; }
-  50%       { opacity: 0.65; }
-}
-
-/* Result card highlight on mount */
-.rb-result-card {
-  animation: rb-slidein 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes rb-slidein {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Dimension text */
-.rb-dim-text {
-  fill: #d7b65d;
-  font-family: var(--font-poppins), Poppins, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-.rb-label-text {
-  fill: #667085;
-  font-family: var(--font-poppins), Poppins, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-}
-.rb-label-top {
-  fill: #c89d2a;
-}
-.rb-cta-text {
-  fill: #f6e7b4;
-  font-family: var(--font-poppins), Poppins, sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rb-descend,
-  .rb-spin,
-  .rb-cta,
-  .rb-sheet-ghost {
-    animation: none;
-  }
-  .rb-sheet-show {
-    animation: none;
-  }
+  .tools-spiral { animation: none; stroke-dashoffset: 0; }
+  .tools-node { animation: none; opacity: 1; transform: translate(-50%, -50%); }
+  .tools-panel-in { animation: none; }
+  .dvd-spin { animation: none; }
+}
+
+/* ---------- Dark calculator (scoped): inverts the light UI so the whole tool follows one design ---------- */
+.calc-dark {
+  filter: invert(1) hue-rotate(180deg);
+}
+.calc-dark img,
+.calc-dark video,
+.calc-dark [data-keep-colors] {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* pure white inverts to pure black: nudge cards to a deep violet-black instead */
+.calc-dark .bg-white {
+  background-color: #f3f0fb;
 }

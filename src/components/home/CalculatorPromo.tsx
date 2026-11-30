@@ -1,4 +1,4 @@
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, ZapIcon } from "lucide-react";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { Container } from "@/components/sections/Container";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,9 +35,17 @@ function TankArt() {
       </defs>
       <ellipse cx="240" cy="266" rx="176" ry="11" fill="rgba(0,0,0,.35)" />
       <g clipPath="url(#cpC)">
+        {/* Back wave: slower, opposite direction. Path spans -120..600 so the 120-unit loop never shows a gap. */}
         <path
           className="animate-wave"
-          d="M-120 150 q30 -10 60 0 t60 0 q30 -10 60 0 t60 0 q30 -10 60 0 t60 0 q30 -10 60 0 t60 0 q30 -10 60 0 t60 0 V240 H-120Z"
+          style={{ animationDuration: "9s", animationDirection: "reverse" }}
+          d="M-120 146 q30 12 60 0 t60 0 q30 12 60 0 t60 0 q30 12 60 0 t60 0 q30 12 60 0 t60 0 q30 12 60 0 t60 0 q30 12 60 0 t60 0 V240 H-120Z"
+          fill="#4aa3df"
+          fillOpacity=".55"
+        />
+        <path
+          className="animate-wave"
+          d="M-120 152 q30 -12 60 0 t60 0 q30 -12 60 0 t60 0 q30 -12 60 0 t60 0 q30 -12 60 0 t60 0 q30 -12 60 0 t60 0 q30 -12 60 0 t60 0 V240 H-120Z"
           fill="url(#cpW)"
         />
       </g>
@@ -111,24 +119,41 @@ export function CalculatorPromo() {
                 </li>
               ))}
             </ul>
-            <TrackedLink
-              href="/calculator"
-              event={{
-                name: "cta_click",
-                label: "Try the calculator",
-                location: "home_calculator_promo",
-              }}
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "mt-8 h-12 rounded-full bg-gold px-7 text-base font-bold text-brand-dark hover:bg-gold-light",
-              )}
-            >
-              Try the calculator
-              <ArrowRightIcon aria-hidden="true" />
-            </TrackedLink>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <TrackedLink
+                href="/calculator"
+                event={{
+                  name: "cta_click",
+                  label: "Try the calculator",
+                  location: "home_calculator_promo",
+                }}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-12 rounded-full bg-gold px-7 text-base font-bold text-brand-dark hover:bg-gold-light",
+                )}
+              >
+                Try the calculator
+                <ArrowRightIcon aria-hidden="true" />
+              </TrackedLink>
+              <TrackedLink
+                href="/quote"
+                event={{
+                  name: "cta_click",
+                  label: "Get instant quote",
+                  location: "home_calculator_promo",
+                }}
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "h-12 rounded-full border-white/30 bg-white/10 px-7 text-base font-bold text-white backdrop-blur hover:bg-white/20 hover:text-white",
+                )}
+              >
+                <ZapIcon aria-hidden="true" />
+                Get instant quote
+              </TrackedLink>
+            </div>
           </div>
           <div className="mx-auto w-full max-w-md lg:max-w-none">
-            {/* Lightweight 2D art with a looping CSS wave: no 3D code on the homepage */}
+            {/* Lightweight 2D looped wave: no three.js on the home page */}
             <TankArt />
           </div>
         </div>

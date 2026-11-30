@@ -34,6 +34,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DimensionField } from "./DimensionField";
 import type { CalculatorApi } from "./useCalculator";
+import { BendSheetButton } from "../rollbend/BendSheetButton";
 
 export const Metric = ({
   label,
@@ -509,6 +510,32 @@ export function SheetPanel({ calc }: { calc: CalculatorApi }) {
             ? "This profile has no four-corner marking lines. Use the perimeter and sheet-length estimate above."
             : `From one sheet edge (developed length ${fmt(out.sheetMm, 1)} mm): corner zone 1 is ${fmt(out.marks.zones[0][0], 1)} to ${fmt(out.marks.zones[0][1], 1)} mm, corner zone 2 is ${fmt(out.marks.zones[1][0], 1)} to ${fmt(out.marks.zones[1][1], 1)} mm. Base marks sit at 25% (${fmt(out.marks.quarter, 1)} mm) and 75% (${fmt(out.marks.threeQuarter, 1)} mm), offset by half of Rh.`}
       </div>
+      {calc.shape === "spell" || calc.shape === "circle" || calc.shape === "oval" ? (
+        <div className="grid gap-2 rounded-xl border border-brand/10 bg-[#fbfaff] p-3">
+          <p className="text-sm text-muted-foreground">
+            Get the roll-bending steps for this tank: bend radius, position on the sheet and the offset
+            reading for each, with an animation. Password protected.
+          </p>
+          <BendSheetButton
+            disabled={!out || !(mmOf(t, tUnit) > 0)}
+            plan={
+              out && mmOf(t, tUnit) > 0
+                ? {
+                    shape: calc.shape,
+                    W: calc.input.dims.W ?? calc.input.dims.D ?? 0,
+                    H: calc.input.dims.H ?? calc.input.dims.D ?? 0,
+                    L: calc.input.dims.L ?? 0,
+                    Rw: calc.input.dims.Rw ?? 0,
+                    Rh: calc.input.dims.Rh ?? 0,
+                    bend: calc.input.dims.bend ?? 70,
+                    thicknessMm: mmOf(t, tUnit),
+                    toolSheetMm: out.sheetMm,
+                  }
+                : null
+            }
+          />
+        </div>
+      ) : null}
       <Note>
         Sheet length = profile perimeter + π × thickness + extra allowance.
         Confirm the neutral-axis factor, seam allowance and roll-bending method

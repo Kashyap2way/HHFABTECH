@@ -51,7 +51,31 @@ export type NavItem = {
   badge?: string;
   /** Extra path prefixes that should mark this item active (e.g. product pages). */
   matches?: readonly string[];
+  /** Renders the Tools dial (desktop) / sub-list (drawer) instead of a plain link. */
+  menu?: "tools";
 };
+
+export type ToolLink =
+  | { empty?: false; href: string; label: string; description: string; icon: "volume" | "bend" }
+  | { empty: true; label: string };
+
+/** Tools shown in the header dial, in spiral order. Two slots are held for future tools. */
+export const toolLinks: readonly ToolLink[] = [
+  {
+    href: "/calculator",
+    label: "Volume calculator",
+    description: "Tank capacity and fill level",
+    icon: "volume",
+  },
+  {
+    href: "/roll-bend-calculator",
+    label: "Bend calculator",
+    description: "Roll offset reading",
+    icon: "bend",
+  },
+  { empty: true, label: "Coming soon" },
+  { empty: true, label: "Coming soon" },
+];
 
 export const productLinks: readonly NavItem[] = [
   { href: "/petroleum-tanker", label: "Petroleum / Diesel Tanker" },
@@ -70,7 +94,13 @@ export const navLinks: readonly NavItem[] = [
     label: "Products",
     matches: productLinks.map((p) => p.href),
   },
-  { href: "/calculator", label: "Calculator", badge: "New" },
+  {
+    href: "/calculator",
+    label: "Tools",
+    badge: "New",
+    menu: "tools",
+    matches: ["/calculator", "/roll-bend-calculator"],
+  },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -79,11 +109,9 @@ export const footerCompanyLinks: readonly NavItem[] = [
   { href: "/about", label: "About Us" },
   { href: "/products", label: "Products" },
   { href: "/calculator", label: "Tank Volume Calculator" },
-  { href: "/roll-bend-calculator", label: "Roll Bend Calculator" },
   { href: "/blog", label: "Blog" },
   { href: "/career", label: "Careers" },
   { href: "/contact", label: "Contact Us" },
-  { href: "/sitemap.xml", label: "Sitemap" },
 ];
 
 export function isActivePath(pathname: string, item: NavItem): boolean {

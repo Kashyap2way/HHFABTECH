@@ -1,67 +1,62 @@
-/** SEO copy, formulas and FAQs for the Roll Bend Offset Calculator page. */
+/** SEO copy for the roll bend offset calculator page. */
 
-export const HOW_IT_WORKS = [
+export const HOW_TO = [
   {
-    title: "Roller geometry",
-    text: "In a 3-roller pyramid machine the two bottom rollers are fixed and the top roller descends to press the sheet. The key variable is the vertical gap between the top-roller centre and the bottom-roller centreline.",
+    title: "Final radius, not rolled radius",
+    text: "Enter the radius you want after the plate is released. The tool works out how much tighter it must be rolled to allow for springback, then sets the top roller for that tighter radius.",
   },
   {
-    title: "Neutral-axis radius",
-    text: "The sheet bends about its neutral axis, which sits at half the thickness from the inside face. So neutral-axis radius R_n = R_inside + t/2, ensuring the formula accounts for sheet thickness.",
+    title: "Material sets the springback",
+    text: "Springback grows with yield strength and with radius over thickness, and falls as Young's modulus rises. Stainless and high-strength plate open up far more than mild steel at the same radius.",
   },
   {
-    title: "Geometric bending radius",
-    text: "The effective bending-force radius from the top-roller centre to the bottom-roller contact point is R_bend = R_n + r_top + r_bottom, where r_top and r_bottom are the respective roller radii.",
+    title: "Width shifts the offset",
+    text: "Wider plate needs more roller force, so the rollers and frame deflect more. The calculator adds a width correction calibrated to your machine (default 2.5 mm per extra foot, from 225 at 4 ft to 230 at 6 ft).",
   },
   {
-    title: "Vertical separation",
-    text: "Using the right-triangle formed by the half-span (a = PCD/2) and the vertical separation V: V = √(R_bend² − a²). This vertical separation directly determines how far the top roller needs to be from the bottom centreline.",
-  },
-  {
-    title: "Gauge reading",
-    text: "The gauge increases as the roller descends. At the highest position it reads H_ref (96 mm default). At the tangent point — roller just touching the sheet, no bending — it reads H_ref + (C_vert_max − r_top − r_bottom). Press further to bend. The required gauge is H_ref + (C_vert_max − V).",
-  },
-  {
-    title: "Spring-back allowance",
-    text: "Metals spring back after bending. For mild steel allow 2–5 mm less radius than desired; for stainless steel 5–10 mm; for aluminium 3–6 mm. Enter the reduced value as your target radius.",
+    title: "Offset height reading",
+    text: "The result is the number on your machine scale. It is 96 mm with the top roller at its highest (250 mm centre to centre) and rises as the roller goes down, up to the 55 mm centre-to-centre limit.",
   },
 ] as const;
 
 export const FAQS = [
   {
-    q: "What is an offset height reading in roll bending?",
-    a: "The offset reading is the gauge or depth-screw position of the top (adjustable) roller. It tells you how far the top roller has moved from its reference position. By recording the gauge reading that produced a specific curve, you can reproduce the same bend on a new sheet.",
+    q: "What is the offset height reading?",
+    a: "It is the number on the machine scale for the top roller position. At the highest position (250 mm from the top roller centre to the line through the bottom roller centres) the scale reads 96 mm. The reading rises as the roller goes down, up to the lowest position at 55 mm centre to centre.",
   },
   {
-    q: "How does sheet thickness affect the offset calculation?",
-    a: "Sheet thickness shifts the neutral axis — the layer that neither stretches nor compresses during bending. The neutral axis sits at t/2 from the inside face, so the neutral-axis radius equals your desired inside radius plus half the sheet thickness. The calculator adds this correction automatically.",
+    q: "How is springback calculated?",
+    a: "With the standard pure-bending relation Ri / Rf = 4x³ − 3x + 1, where x = Ri × Y ÷ (E × t). Rf is the radius after release, Ri the radius the plate is rolled to, Y yield strength, E Young's modulus and t thickness. The calculator solves it for Ri, because you know the radius you want, not the one you roll.",
   },
   {
-    q: "Why do I need to enter roller diameters?",
-    a: "The roller radii are geometrically included in the bending radius. The bending force travels through the roller surfaces: the effective geometric radius from the top-roller centre to the bottom-roller contact is the neutral-axis radius plus the top-roller radius plus the bottom-roller radius. Without knowing roller sizes the offset reading cannot be computed.",
+    q: "Why does a wider sheet need a different setting?",
+    a: "Once a plate is more than about eight times wider than it is thick, it bends in plane strain, and 4 ft and 6 ft plates behave the same in elastic theory. The extra offset on wider plate comes from the machine: bending force grows with width, so the top roller, bottom rollers and frame deflect more. The tool applies a width correction that you can calibrate to your own machine.",
   },
   {
-    q: "What is PCD in a roll bending machine?",
-    a: "PCD (Pitch Circle Distance) here is the centre-to-centre distance between the two bottom rollers. It defines the half-span 'a' in the bending geometry triangle. A wider PCD means a larger gap between support points, which produces a gentler bending force for the same roller descent.",
+    q: "How do I calibrate the width correction?",
+    a: "Roll a trial plate at one width, note the reading that gives the radius you want, repeat at another width, and enter the extra reading per foot in the Machine tab. The default is 2.5 mm per foot for 6 mm mild steel. For other thicknesses and strengths it scales with yield strength × thickness².",
   },
   {
-    q: "What does the reference height and reference offset mean?",
-    a: "The reference height (C_vert_max) is the vertical distance from the top-roller centre to the bottom-roller centreline when the top roller is at its highest mechanically available position. The reference offset (default 96 mm) is the gauge reading at that highest position. As you press the roller DOWN, the gauge reading INCREASES from 96 mm. At the point where the roller just touches the sheet (tangent point, zero bending force) the gauge reads approximately 211 mm for the default machine — that is the starting point before actual bending begins.",
+    q: "Which yield strength should I use?",
+    a: "The presets use typical specified minimums. Real plate is often 10 to 25 percent stronger than the minimum, which means more springback. If your trials open up more than predicted, raise the springback tuning above 1.00 or enter the yield value from your mill certificate as Custom.",
   },
   {
-    q: "How do I account for spring-back?",
-    a: "After removing bending pressure the sheet will spring back slightly. For mild steel reduce your target radius by 2–5%; for stainless steel by 5–10%; for aluminium by 3–6%. Enter the spring-back-adjusted radius into the calculator so the offset reading already compensates.",
+    q: "Inside, neutral or outside radius?",
+    a: "Pick whichever your drawing uses. The tool converts it to the neutral radius for springback and to the inside radius for the roller geometry.",
   },
   {
-    q: "Can I use this for different machine sizes?",
-    a: "Yes. All machine parameters — bottom roller diameter, top roller diameter, PCD (bottom-roller spacing), reference height and reference offset — are editable. Change them to match your machine and the calculator immediately recomputes the offset.",
+    q: "What does it mean when the tool says the machine cannot reach the radius?",
+    a: "Either the required centre-to-centre height is below the 55 mm lowest position, or the rolled inside radius would be smaller than the top roller. Roll a larger radius, use thinner plate, or pre-bend the edges.",
   },
   {
-    q: "Why does the calculator show 'not feasible'?",
-    a: "Two cases: (1) the target radius is so large that the top roller would need to be above its maximum height — the machine physically cannot apply force for that gentle a curve; (2) the bottom-roller span is wider than the geometric bending radius, which is a configuration error. In case (1) you need a larger machine; in case (2) check your PCD value.",
+    q: "How accurate is it?",
+    a: "It is a calculated starting setting. Real plate has mill variation in thickness and yield, strain hardening that changes springback, and end flats at the plate edges. Roll a trial, measure with a template, and trim with the springback tuning and width calibration.",
   },
-  {
-    q: "Is this calculator suitable for cone rolling?",
-    a: "This calculator is for cylindrical bending (constant radius). Cone rolling requires a tapered feed — the offset varies continuously along the sheet width. Use the cylindrical result as a starting reference point and adjust the taper empirically.",
-  },
+] as const;
+
+export const SOURCES = [
+  { label: "Kalpakjian, springback relation (Manufacturing Engineering and Technology)", note: "Ri / Rf = 4(Ri Y / E t)³ − 3(Ri Y / E t) + 1" },
+  { label: "Gandhi and Raval, top roller position for three-roller bending (J. Mater. Process. Technol., 2008)", note: "plate width, plane-strain modulus E′ = E / (1 − ν²), centre distance and roller radii" },
+  { label: "Hosford and Caddell, Metal Forming: Mechanics and Metallurgy", note: "wide sheet bending is plane strain" },
+  { label: "de Vin et al., a process model for air bending (J. Mater. Process. Technol., 1996)", note: "springback is larger when Young's modulus falls with deformation" },
 ] as const;

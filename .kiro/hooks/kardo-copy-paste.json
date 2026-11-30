@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Kardo Copy Paste",
+      "trigger": "UserPromptSubmit",
+      "description": "When user types 'Kardo Copy Paste', copies all files from C:\\Users\\Admin\\Downloads\\nextjs-changes\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src, placing each file at its matching path. Only copies into existing directories, never creates new folders.",
+      "matcher": "(?i)kardo copy paste",
+      "action": {
+        "type": "agent",
+        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Copy all files from C:\\Users\\Admin\\Downloads\\nextjs-changes\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src. For each file, preserve its relative path. Only copy into directories that already exist in the destination — never create new folders. Use Copy-Item -Force to overwrite. Report every file as COPIED or SKIPPED (dir missing)."
+      }
+    }
+  ]
+}

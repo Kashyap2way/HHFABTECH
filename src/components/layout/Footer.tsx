@@ -1,4 +1,4 @@
-import { MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
+import { MailIcon, MapPinIcon, PhoneIcon, RulerIcon } from "lucide-react";
 import Image from "next/image";
 import { TrackedAnchor, TrackedLink } from "@/components/analytics/TrackedLink";
 import {
@@ -47,37 +47,21 @@ export function Footer() {
         <nav aria-label="Footer navigation">
           <FooterHeading>Quick Links</FooterHeading>
           <ul>
-            {footerCompanyLinks.map((link) =>
-              link.href.startsWith("/sitemap") ? (
-                <li key={link.href}>
-                  <TrackedAnchor
-                    href={link.href}
-                    event={{
-                      name: "cta_click",
-                      label: link.label,
-                      location: "footer_nav",
-                    }}
-                    className={linkClass}
-                  >
-                    {link.label}
-                  </TrackedAnchor>
-                </li>
-              ) : (
-                <li key={link.href}>
-                  <TrackedLink
-                    href={link.href}
-                    event={{
-                      name: "cta_click",
-                      label: link.label,
-                      location: "footer_nav",
-                    }}
-                    className={linkClass}
-                  >
-                    {link.label}
-                  </TrackedLink>
-                </li>
-              ),
-            )}
+            {footerCompanyLinks.map((link) => (
+              <li key={link.href}>
+                <TrackedLink
+                  href={link.href}
+                  event={{
+                    name: "cta_click",
+                    label: link.label,
+                    location: "footer_nav",
+                  }}
+                  className={linkClass}
+                >
+                  {link.label}
+                </TrackedLink>
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -183,6 +167,19 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-4 py-5 text-center text-sm text-[#bbb]">
+        <TrackedLink
+          href="/roll-bend-calculator"
+          event={{
+            name: "cta_click",
+            label: "Roll Bend Offset Calculator",
+            location: "footer_bottom",
+          }}
+          className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-gold/60 hover:bg-white/20 hover:text-gold focus-visible:ring-3 focus-visible:ring-gold/60 focus-visible:outline-none"
+        >
+          <RulerIcon aria-hidden="true" className="size-4 text-gold" />
+          Roll Bend Offset Calculator
+        </TrackedLink>
+        <br />
         <small>
           © {COPYRIGHT_YEAR} {SITE_NAME}. All rights reserved.
         </small>
