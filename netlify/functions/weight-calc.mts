@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { calculateTankWeight, verifyToken } from "../lib/weight.mts";
+import { calculateTankWeight } from "../lib/weight.mts";
 
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), {
@@ -10,16 +10,13 @@ const json = (o: unknown, status = 200) =>
     },
   });
 
-/** POST (Authorization: Bearer <token>) with the tank figures -> weights. */
+/**
+ * POST with the tank figures -> weights.
+ * DEMO MODE: the bearer-token check is disabled. To re-protect, restore
+ * `verifyToken(token, process.env.WEIGHT_TOKEN_SECRET)` and the password form in WeightPanel.
+ */
 export default async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Not allowed" }, 405);
-  const token = (req.headers.get("authorization") ?? "").replace(
-    /^Bearer /,
-    "",
-  );
-  if (!verifyToken(token, process.env.WEIGHT_TOKEN_SECRET))
-    return json({ error: "Access denied." }, 401);
-
   let body: unknown;
   try {
     body = await req.json();
