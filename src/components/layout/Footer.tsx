@@ -1,4 +1,4 @@
-import { MailIcon, MapPinIcon, PhoneIcon, RulerIcon } from "lucide-react";
+import { MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import Image from "next/image";
 import { TrackedAnchor, TrackedLink } from "@/components/analytics/TrackedLink";
 import {
@@ -7,10 +7,11 @@ import {
   footerCompanyLinks,
   productLinks,
   SITE_NAME,
+  toolLinks,
 } from "@/lib/site";
 
 const linkClass =
-  "inline-block py-1 text-[#ddd] transition-all duration-300 hover:translate-x-1 hover:text-gold focus-visible:text-gold";
+  "inline-block py-1 text-[#ddd] transition-colors duration-200 hover:text-gold focus-visible:text-gold";
 
 function FooterHeading({ children }: { children: string }) {
   return (
@@ -23,12 +24,9 @@ function FooterHeading({ children }: { children: string }) {
 export function Footer() {
   return (
     <footer className="bg-brand-deep text-white">
-      <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 sm:px-6 lg:px-10 2xl:px-12 py-12 sm:grid-cols-2 md:py-14 lg:grid-cols-[1.5fr_1fr_1.2fr_1.5fr] lg:gap-12 lg:py-16 xl:gap-16">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 py-12 sm:grid-cols-2 sm:px-6 md:py-14 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] lg:gap-10 lg:px-10 lg:py-16 xl:gap-14 2xl:px-12">
         {/* Brand */}
-        <section
-          aria-label="About HH FABTECH"
-          className="sm:col-span-2 lg:col-span-1"
-        >
+        <section aria-label="About HH FABTECH" className="sm:col-span-2 lg:col-span-1">
           <Image
             src="/images/logo-light.webp"
             alt="HH FABTECH"
@@ -43,7 +41,7 @@ export function Footer() {
           </p>
         </section>
 
-        {/* Company */}
+        {/* Quick Links */}
         <nav aria-label="Footer navigation">
           <FooterHeading>Quick Links</FooterHeading>
           <ul>
@@ -51,11 +49,7 @@ export function Footer() {
               <li key={link.href}>
                 <TrackedLink
                   href={link.href}
-                  event={{
-                    name: "cta_click",
-                    label: link.label,
-                    location: "footer_nav",
-                  }}
+                  event={{ name: "cta_click", label: link.label, location: "footer_nav" }}
                   className={linkClass}
                 >
                   {link.label}
@@ -65,7 +59,7 @@ export function Footer() {
           </ul>
         </nav>
 
-        {/* Products: internal links for crawlers and users */}
+        {/* Products */}
         <nav aria-label="Products">
           <FooterHeading>Our Products</FooterHeading>
           <ul>
@@ -73,12 +67,7 @@ export function Footer() {
               <li key={link.href}>
                 <TrackedLink
                   href={link.href}
-                  event={{
-                    name: "cta_click",
-                    label: link.label,
-                    location: "footer_products",
-                    product: link.label,
-                  }}
+                  event={{ name: "cta_click", label: link.label, location: "footer_products", product: link.label }}
                   className={linkClass}
                 >
                   {link.label}
@@ -88,27 +77,44 @@ export function Footer() {
           </ul>
         </nav>
 
+        {/* Tools */}
+        <nav aria-label="Tools">
+          <FooterHeading>Tools</FooterHeading>
+          <ul>
+            {toolLinks.map((tool) => (
+              <li key={tool.id}>
+                {tool.status === "live" ? (
+                  <TrackedLink
+                    href={tool.href}
+                    event={{ name: "cta_click", label: tool.label, location: "footer_tools" }}
+                    className={linkClass}
+                  >
+                    {tool.label}
+                  </TrackedLink>
+                ) : (
+                  <span className="inline-block py-1 text-[#999]">
+                    {tool.label}
+                    <span className="ml-1.5 rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/40 uppercase">
+                      Soon
+                    </span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         {/* Contact */}
-        <section
-          aria-label="Contact details"
-          className="sm:col-span-2 lg:col-span-1"
-        >
+        <section aria-label="Contact details" className="sm:col-span-2 lg:col-span-1">
           <FooterHeading>Contact</FooterHeading>
           <address className="space-y-4 text-[#ddd] not-italic">
             <p className="flex gap-3">
-              <MapPinIcon
-                aria-hidden="true"
-                className="mt-1 size-4 shrink-0 text-gold"
-              />
+              <MapPinIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-gold" />
               <TrackedAnchor
                 href={contact.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                event={{
-                  name: "contact_click",
-                  method: "map",
-                  location: "footer",
-                }}
+                event={{ name: "contact_click", method: "map", location: "footer" }}
                 className="leading-relaxed transition-colors hover:text-white"
               >
                 {contact.addressLines.map((line, i) => (
@@ -121,17 +127,10 @@ export function Footer() {
               </TrackedAnchor>
             </p>
             <p className="flex items-center gap-3">
-              <MailIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-gold"
-              />
+              <MailIcon aria-hidden="true" className="size-4 shrink-0 text-gold" />
               <TrackedAnchor
                 href={`mailto:${contact.email}`}
-                event={{
-                  name: "contact_click",
-                  method: "email",
-                  location: "footer",
-                }}
+                event={{ name: "contact_click", method: "email", location: "footer" }}
                 className="break-all transition-colors hover:text-white"
               >
                 {contact.email}
@@ -139,19 +138,12 @@ export function Footer() {
             </p>
             {contact.people.map((p) => (
               <p key={p.tel} className="flex items-center gap-3">
-                <PhoneIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-gold"
-                />
+                <PhoneIcon aria-hidden="true" className="size-4 shrink-0 text-gold" />
                 <span>
                   {p.name}:{" "}
                   <TrackedAnchor
                     href={`tel:${p.tel}`}
-                    event={{
-                      name: "contact_click",
-                      method: "phone",
-                      location: "footer",
-                    }}
+                    event={{ name: "contact_click", method: "phone", location: "footer" }}
                     className="whitespace-nowrap transition-colors hover:text-white"
                   >
                     {p.display}
@@ -167,19 +159,6 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-4 py-5 text-center text-sm text-[#bbb]">
-        <TrackedLink
-          href="/roll-bend-calculator"
-          event={{
-            name: "cta_click",
-            label: "Roll Bend Offset Calculator",
-            location: "footer_bottom",
-          }}
-          className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-gold/60 hover:bg-white/20 hover:text-gold focus-visible:ring-3 focus-visible:ring-gold/60 focus-visible:outline-none"
-        >
-          <RulerIcon aria-hidden="true" className="size-4 text-gold" />
-          Roll Bend Offset Calculator
-        </TrackedLink>
-        <br />
         <small>
           © {COPYRIGHT_YEAR} {SITE_NAME}. All rights reserved.
         </small>

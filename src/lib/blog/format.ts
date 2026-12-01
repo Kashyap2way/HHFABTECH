@@ -7,8 +7,10 @@ export const authorPath = (slug: string) => `/blog/author/${slug}`;
 export const pagePath = (page: number) =>
   page <= 1 ? "/blog" : `/blog/page/${page}`;
 
-/** Sanity CDN crop around the editor's hotspot (focal point). */
+/** Sanity CDN crop around the editor's hotspot (focal point). Falls back cleanly for local paths. */
 export function cropUrl(img: SanityImage, w: number, h: number): string {
+  // Local/relative paths (fallback posts) don't go through the Sanity CDN.
+  if (!img.url.startsWith("http")) return img.url;
   const u = new URL(img.url);
   u.searchParams.set("w", String(w));
   u.searchParams.set("h", String(h));

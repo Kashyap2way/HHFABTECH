@@ -1,5 +1,6 @@
 import { ClockIcon } from "lucide-react";
 import Link from "next/link";
+import NextImage from "next/image";
 import { Image } from "next-sanity/image";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import {
@@ -43,21 +44,36 @@ export function PostCard({
         )}
       >
         {post.image ? (
-          <Image
-            src={cropUrl(post.image, 1600, 900)}
-            alt={post.image.alt}
-            fill
-            sizes={
-              featured
-                ? "(min-width: 1024px) 720px, 100vw"
-                : "(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw"
-            }
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : undefined}
-            placeholder={post.image.lqip ? "blur" : "empty"}
-            blurDataURL={post.image.lqip ?? undefined}
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
+          post.image.url.startsWith("http") ? (
+            <Image
+              src={cropUrl(post.image, 1600, 900)}
+              alt={post.image.alt}
+              fill
+              sizes={
+                featured
+                  ? "(min-width: 1024px) 720px, 100vw"
+                  : "(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw"
+              }
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : undefined}
+              placeholder={post.image.lqip ? "blur" : "empty"}
+              blurDataURL={post.image.lqip ?? undefined}
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <NextImage
+              src={post.image.url}
+              alt={post.image.alt}
+              fill
+              sizes={
+                featured
+                  ? "(min-width: 1024px) 720px, 100vw"
+                  : "(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw"
+              }
+              loading={priority ? "eager" : "lazy"}
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+          )
         ) : null}
       </div>
       <div className={cn("flex flex-1 flex-col p-6", featured && "lg:p-10")}>

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import NextImage from "next/image";
 import { notFound } from "next/navigation";
 import { Image } from "next-sanity/image";
 import { Suspense } from "react";
@@ -232,18 +233,30 @@ async function PostDetail({
           {post.image ? (
             <Container className="mt-10 max-w-6xl">
               <figure>
-                <Image
-                  src={cropUrl(post.image, 1600, 900)}
-                  alt={post.image.alt}
-                  width={1600}
-                  height={900}
-                  sizes="(min-width: 1280px) 1150px, 100vw"
-                  loading="eager"
-                  fetchPriority="high"
-                  placeholder={post.image.lqip ? "blur" : "empty"}
-                  blurDataURL={post.image.lqip ?? undefined}
-                  className="h-auto w-full rounded-3xl"
-                />
+                {post.image.url.startsWith("http") ? (
+                  <Image
+                    src={cropUrl(post.image, 1600, 900)}
+                    alt={post.image.alt}
+                    width={1600}
+                    height={900}
+                    sizes="(min-width: 1280px) 1150px, 100vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    placeholder={post.image.lqip ? "blur" : "empty"}
+                    blurDataURL={post.image.lqip ?? undefined}
+                    className="h-auto w-full rounded-3xl"
+                  />
+                ) : (
+                  <NextImage
+                    src={post.image.url}
+                    alt={post.image.alt}
+                    width={1600}
+                    height={900}
+                    sizes="(min-width: 1280px) 1150px, 100vw"
+                    loading="eager"
+                    className="h-auto w-full rounded-3xl object-cover"
+                  />
+                )}
               </figure>
             </Container>
           ) : null}

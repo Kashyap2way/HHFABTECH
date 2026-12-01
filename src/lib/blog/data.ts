@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { readClient } from "@/sanity/client";
+import { FALLBACK_POSTS, FALLBACK_POST_SUMMARIES } from "./fallback";
 import {
   AUTHOR_QUERY,
   BLOG_SITEMAP_QUERY,
@@ -14,8 +15,7 @@ import type { AuthorRef, Category, Post, PostSummary } from "./types";
 
 /**
  * Blog data, cached with Cache Components and tagged `posts`.
- * The Sanity webhook (/api/revalidate) purges the tag on every post/author/category change;
- * cacheLife "hours" makes scheduled posts appear within an hour of their publish time.
+ * Falls back to FALLBACK_POSTS when Sanity is not configured.
  */
 export const POSTS_TAG = "posts";
 export const POSTS_PER_PAGE = 12;
@@ -26,7 +26,10 @@ export async function getPostsPage(
   "use cache";
   cacheTag(POSTS_TAG);
   cacheLife("hours");
-  if (!readClient) return { posts: [], total: 0, pages: 0 };
+  if (!readClient) {
+    const posts = FALLBACK_POST_SUMMARIES;
+    return { posts, total: posts.length, pages: 1 };
+  }
   const from = (page - 1) * POSTS_PER_PAGE;
   const { posts, total } = await readClient.fetch<{
     posts: PostSummary[];
@@ -39,7 +42,9 @@ export async function getPost(slug: string): Promise<Post | null> {
   "use cache";
   cacheTag(POSTS_TAG, `post:${slug}`);
   cacheLife("hours");
-  if (!readClient) return null;
+  if (!readClient) {
+    return FALLBACK_POSTS.find((p) => p.slug === slug) ?? null;
+  }
   return readClient.fetch<Post | null>(POST_QUERY, { slug });
 }
 
@@ -47,7 +52,7 @@ export async function getPostSlugs(): Promise<string[]> {
   "use cache";
   cacheTag(POSTS_TAG);
   cacheLife("hours");
-  if (!readClient) return [];
+  if (!readClient) return FALLBACK_POSTS.map((p) => p.slug);
   return readClient.fetch<string[]>(POST_SLUGS_QUERY);
 }
 
@@ -89,6 +94,9 @@ export async function getBlogSitemap(): Promise<{
   "use cache";
   cacheTag(POSTS_TAG);
   cacheLife("hours");
-  if (!readClient) return { posts: [], categories: [], authors: [], total: 0 };
+  if (!readClient) {
+    const posts = FALLBACK_POSTS.map((p) => ({ slug: p.slug, lastmod: p.editedAt }));
+    return { posts, categories: [], authors: [], total: posts.length };
+  }
   return readClient.fetch(BLOG_SITEMAP_QUERY);
 }

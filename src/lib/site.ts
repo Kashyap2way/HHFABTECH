@@ -125,11 +125,11 @@ export const navLinks: readonly NavItem[] = [
     matches: productLinks.map((p) => p.href),
   },
   {
-    href: "/calculator",
+    href: "/tools",
     label: "Tools",
     badge: "New",
     menu: "tools",
-    matches: ["/calculator", "/roll-bend-calculator", "/tools/pressure", "/tools/structure"],
+    matches: ["/calculator", "/roll-bend-calculator", "/tools/pressure", "/tools/structure", "/tools"],
   },
   { href: "/contact", label: "Contact Us" },
 ];
@@ -138,8 +138,8 @@ export const footerCompanyLinks: readonly NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About Us" },
   { href: "/products", label: "Products" },
-  { href: "/calculator", label: "Tank Volume Calculator" },
-  { href: "/blog", label: "Blog" },
+  { href: "/tools", label: "Tools" },
+  { href: "/blog", label: "Knowledge Centre" },
   { href: "/career", label: "Careers" },
   { href: "/contact", label: "Contact Us" },
 ];
