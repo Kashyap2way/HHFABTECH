@@ -13,7 +13,7 @@ const AUTHOR = {
   bio: "The engineering and product team at HH FABTECH, manufacturers of petroleum, chemical, stainless steel and water tankers in Ahmedabad, Gujarat.",
   image: null,
   sameAs: ["https://hhfabtech.com"],
-} as const;
+};
 
 const CATEGORY = {
   title: "Petroleum / Diesel Tankers",
