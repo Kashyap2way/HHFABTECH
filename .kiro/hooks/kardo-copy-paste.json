@@ -8,7 +8,7 @@
       "matcher": "(?i)kardo copy paste",
       "action": {
         "type": "agent",
-        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Use robocopy to copy all files from C:\\Users\\Admin\\Downloads\\HHFABTECH-TestBranch-demo\\HHFABTECH-TestBranch\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src with flags /E /IS /IT /NP. Report the final summary line showing total files copied."
+        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Use robocopy to copy all files from C:\\Users\\Admin\\Downloads\\HHFABTECH-TestBranch\\HHFABTECH-TestBranch\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src with flags /E /IS /IT /NP. If that path errors, search C:\\Users\\Admin\\Downloads for a folder matching *HHFABTECH-TestBranch* that contains a src subfolder with tsx files, and use that. Report the final summary line showing total files copied."
       }
     }
   ]

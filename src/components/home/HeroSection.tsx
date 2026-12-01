@@ -119,7 +119,7 @@ export function HeroSection() {
               href="/quote"
               event={{
                 name: "cta_click",
-                label: "Request a Quote",
+                label: "Quote Now",
                 location: "home_hero",
               }}
               className={cn(
@@ -127,7 +127,7 @@ export function HeroSection() {
                 "h-12 rounded-full bg-gold px-7 text-base font-semibold text-brand-dark hover:bg-gold-light",
               )}
             >
-              Request a Quote
+              Quote Now
               <ArrowRightIcon aria-hidden="true" />
             </TrackedLink>
             <TrackedLink

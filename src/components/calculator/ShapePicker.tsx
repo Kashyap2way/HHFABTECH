@@ -96,9 +96,9 @@ export function ShapePicker({
           style={
             { "--w-f": "#f6e7b4", "--w-m": "#d7b65d" } as React.CSSProperties
           }
-          className="grid size-[62px] shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]"
+          className="flex size-[62px] shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]"
         >
-          <WireIcon shape="globe" className="h-[46px] w-[82px]" />
+          <WireIcon shape="globe" className="h-[46px] w-[82px] shrink-0" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold sm:text-lg">

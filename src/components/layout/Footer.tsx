@@ -7,7 +7,6 @@ import {
   footerCompanyLinks,
   productLinks,
   SITE_NAME,
-  toolLinks,
 } from "@/lib/site";
 
 const linkClass =
@@ -24,7 +23,7 @@ function FooterHeading({ children }: { children: string }) {
 export function Footer() {
   return (
     <footer className="bg-brand-deep text-white">
-      <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 py-12 sm:grid-cols-2 sm:px-6 md:py-14 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] lg:gap-10 lg:px-10 lg:py-16 xl:gap-14 2xl:px-12">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 py-12 sm:grid-cols-2 sm:px-6 md:py-14 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10 lg:px-10 lg:py-16 xl:gap-14 2xl:px-12">
         {/* Brand */}
         <section aria-label="About HH FABTECH" className="sm:col-span-2 lg:col-span-1">
           <Image
@@ -72,33 +71,6 @@ export function Footer() {
                 >
                   {link.label}
                 </TrackedLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {/* Tools */}
-        <nav aria-label="Tools">
-          <FooterHeading>Tools</FooterHeading>
-          <ul>
-            {toolLinks.map((tool) => (
-              <li key={tool.id}>
-                {tool.status === "live" ? (
-                  <TrackedLink
-                    href={tool.href}
-                    event={{ name: "cta_click", label: tool.label, location: "footer_tools" }}
-                    className={linkClass}
-                  >
-                    {tool.label}
-                  </TrackedLink>
-                ) : (
-                  <span className="inline-block py-1 text-[#999]">
-                    {tool.label}
-                    <span className="ml-1.5 rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/40 uppercase">
-                      Soon
-                    </span>
-                  </span>
-                )}
               </li>
             ))}
           </ul>

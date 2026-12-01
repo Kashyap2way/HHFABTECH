@@ -228,10 +228,10 @@ export function Preview2D({ model }: { model: SceneModel }) {
     >
       <defs>
         <linearGradient id={`${uid}m`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#eef1f4" />
-          <stop offset="38%" stopColor="#cbd1d7" />
-          <stop offset="55%" stopColor="#f7f8f9" />
-          <stop offset="100%" stopColor="#aeb6bf" />
+          <stop offset="0%" stopColor="#e1e6ec" />
+          <stop offset="38%" stopColor="#a9b2bd" />
+          <stop offset="55%" stopColor="#dde2e8" />
+          <stop offset="100%" stopColor="#8b95a1" />
         </linearGradient>
         <linearGradient id={`${uid}w`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#5caee0" />

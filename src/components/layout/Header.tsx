@@ -19,10 +19,8 @@ import {
   isActivePath,
   type NavItem,
   navLinks,
-  toolLinks,
   whatsappHref,
 } from "@/lib/site";
-import { ToolsMenu } from "./ToolsMenu";
 import { cn } from "@/lib/utils";
 
 function NavBadge({ children }: { children: string }) {
@@ -140,14 +138,10 @@ export function Header() {
             <ul className="flex items-center gap-6 xl:gap-9">
               {navLinks.map((item) => (
                 <li key={item.href}>
-                  {item.menu === "tools" ? (
-                    <ToolsMenu item={item} active={isActivePath(pathname, item)} />
-                  ) : (
-                    <DesktopNavLink
-                      item={item}
-                      active={isActivePath(pathname, item)}
-                    />
-                  )}
+                  <DesktopNavLink
+                    item={item}
+                    active={isActivePath(pathname, item)}
+                  />
                 </li>
               ))}
             </ul>
@@ -225,31 +219,6 @@ export function Header() {
                               <NavBadge>{item.badge}</NavBadge>
                             ) : null}
                           </TrackedLink>
-                          {item.menu === "tools" ? (
-                            <ul className="mb-2 ml-3 grid gap-0.5 border-l border-brand/15 pl-3">
-                              {toolLinks.map((t) => (
-                                <li key={t.href}>
-                                  <TrackedLink
-                                    href={t.href}
-                                    onClick={close}
-                                    event={{
-                                      name: "cta_click",
-                                      label: t.label,
-                                      location: "header_drawer",
-                                    }}
-                                    className="flex min-h-11 items-center gap-2 rounded-md px-3 text-[15px] font-medium text-brand/90 transition-colors hover:bg-muted"
-                                  >
-                                    {t.short}
-                                    {t.status === "soon" ? (
-                                      <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-brand/70 uppercase">
-                                        Soon
-                                      </span>
-                                    ) : null}
-                                  </TrackedLink>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
                         </li>
                       );
                     })}

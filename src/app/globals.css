@@ -314,8 +314,8 @@
    Calculator: 2D profile preview (ported from the legacy calculator)
    ========================================================================== */
 .p2-outline {
-  stroke: #7d8792;
-  stroke-width: 2;
+  stroke: #4b5563;
+  stroke-width: 2.25;
 }
 .p2-outline.p2-ref {
   opacity: 0.6;
@@ -324,7 +324,7 @@
 }
 .p2-inner {
   fill: rgb(255 255 255 / 0.15);
-  stroke: rgb(40 49 60 / 0.25);
+  stroke: rgb(40 49 60 / 0.4);
   stroke-width: 1;
 }
 .p2-inner.p2-inner-ref {
@@ -348,12 +348,12 @@
 }
 .p2-seam {
   fill: none;
-  stroke: rgb(33 40 52 / 0.3);
+  stroke: rgb(33 40 52 / 0.5);
   stroke-width: 1.2;
   stroke-dasharray: 4 5;
 }
 .p2-dim-line {
-  stroke: #7c8794;
+  stroke: #5b6674;
   stroke-width: 1.25;
   stroke-dasharray: 5 5;
 }
@@ -368,7 +368,7 @@
   font-weight: 600;
 }
 .p2-dim-text.p2-ghost {
-  fill: #98a2b3;
+  fill: #667085;
 }
 .p2-cta {
   animation: p2-pulse 2.8s ease-in-out infinite;
@@ -507,90 +507,93 @@
   background-color: #f3f0fb;
 }
 
-/* ---- light palette ---- */
-.tool-root[data-tool-theme="light"] [class~="text-white"],
-.tool-root[data-tool-theme="light"] [class~="hover:text-white"]:hover {
+/* ---- light palette ----
+   The volume calculator is authored light, so these remaps skip everything inside .calc-dark
+   (otherwise selected cards turned purple with dark text and dark cards got dark text). */
+.tool-root[data-tool-theme="light"] [class~="text-white"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="hover:text-white"]:hover:not(.calc-dark *) {
   color: var(--tl-ink);
 }
-.tool-root[data-tool-theme="light"] [class~="text-white/90"],
-.tool-root[data-tool-theme="light"] [class~="text-white/80"],
-.tool-root[data-tool-theme="light"] [class~="text-white/70"],
-.tool-root[data-tool-theme="light"] [class~="text-white/65"],
-.tool-root[data-tool-theme="light"] [class~="text-white/60"],
-.tool-root[data-tool-theme="light"] [class~="text-[#b9b4dd]"],
-.tool-root[data-tool-theme="light"] [class~="text-[#a8a2d4]"] {
+.tool-root[data-tool-theme="light"] [class~="text-white/90"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-white/80"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-white/70"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-white/65"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-white/60"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-[#b9b4dd]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-[#a8a2d4]"]:not(.calc-dark *) {
   color: var(--tl-body);
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#d5d0f5]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#d5d0f5]"]:not(.calc-dark *) {
   color: var(--tl-soft);
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#9b94cc]"],
-.tool-root[data-tool-theme="light"] [class~="text-[#8a84b8]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#9b94cc]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-[#8a84b8]"]:not(.calc-dark *) {
   color: var(--tl-dim);
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#8f7dff]"],
-.tool-root[data-tool-theme="light"] [class~="text-[#c4b8ff]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#8f7dff]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-[#c4b8ff]"]:not(.calc-dark *) {
   color: var(--tl-accent);
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#a5b4ff]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#a5b4ff]"]:not(.calc-dark *) {
   color: #3647c4;
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#c7b6ff]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#c7b6ff]"]:not(.calc-dark *) {
   color: #6a4fd0;
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#ffd9a8]"],
-.tool-root[data-tool-theme="light"] [class~="text-[#ffb36b]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#ffd9a8]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="text-[#ffb36b]"]:not(.calc-dark *) {
   color: #9a5a00;
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#ff9db5]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#ff9db5]"]:not(.calc-dark *) {
   color: #c2254f;
 }
-.tool-root[data-tool-theme="light"] [class~="text-[#bfe4ff]"] {
+.tool-root[data-tool-theme="light"] [class~="text-[#bfe4ff]"]:not(.calc-dark *) {
   color: #0f5d99;
 }
-.tool-root[data-tool-theme="light"] [class~="placeholder:text-white/30"]::placeholder {
+.tool-root[data-tool-theme="light"] [class~="placeholder:text-white/30"]:not(.calc-dark *)::placeholder {
   color: rgb(23 19 58 / 0.35);
 }
-.tool-root[data-tool-theme="light"] [class~="bg-clip-text"] {
+.tool-root[data-tool-theme="light"] [class~="bg-clip-text"]:not(.calc-dark *) {
   background-image: linear-gradient(90deg, #5b3fd9, #2f6bd9, #0e8fc7);
 }
-.tool-root[data-tool-theme="light"] [class~="border-white/10"],
-.tool-root[data-tool-theme="light"] [class~="border-white/15"] {
+.tool-root[data-tool-theme="light"] [class~="border-white/10"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="border-white/15"]:not(.calc-dark *) {
   border-color: var(--tl-line);
 }
-.tool-root[data-tool-theme="light"] [class~="bg-white/[0.04]"],
-.tool-root[data-tool-theme="light"] [class~="bg-white/[0.05]"],
-.tool-root[data-tool-theme="light"] [class~="bg-white/[0.06]"],
-.tool-root[data-tool-theme="light"] [class~="bg-white/[0.08]"],
-.tool-root[data-tool-theme="light"] [class~="bg-black/30"] {
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.04]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.05]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.06]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.08]"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-black/30"]:not(.calc-dark *) {
   background-color: var(--tl-card);
 }
-.tool-root[data-tool-theme="light"] [class~="bg-white/10"],
-.tool-root[data-tool-theme="light"] [class~="bg-white/15"] {
+.tool-root[data-tool-theme="light"] [class~="bg-white/10"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-white/15"]:not(.calc-dark *) {
   background-color: var(--tl-chip);
 }
-.tool-root[data-tool-theme="light"] [class~="hover:bg-white/20"]:hover,
-.tool-root[data-tool-theme="light"] [class~="hover:bg-white/[0.06]"]:hover {
+.tool-root[data-tool-theme="light"] [class~="hover:bg-white/20"]:hover:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="hover:bg-white/[0.06]"]:hover:not(.calc-dark *) {
   background-color: rgb(23 19 58 / 0.1);
 }
-.tool-root[data-tool-theme="light"] [class~="bg-black/40"],
-.tool-root[data-tool-theme="light"] [class~="bg-black/50"],
-.tool-root[data-tool-theme="light"] [class~="focus-visible:bg-black/60"]:focus-visible {
+.tool-root[data-tool-theme="light"] [class~="bg-black/40"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="bg-black/50"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [class~="focus-visible:bg-black/60"]:focus-visible:not(.calc-dark *) {
   background-color: rgb(255 255 255 / 0.92);
 }
-.tool-root[data-tool-theme="light"] [class~="backdrop-blur-2xl"] {
+.tool-root[data-tool-theme="light"] [class~="backdrop-blur-2xl"]:not(.calc-dark *) {
   box-shadow: 0 1px 0 #fff inset, 0 26px 50px -30px rgb(60 50 120 / 0.35);
 }
 /* active tab / segment / toggle: brand gradient with white text in both themes */
-.tool-root[data-tool-theme="light"] [aria-selected="true"],
-.tool-root[data-tool-theme="light"] [aria-pressed="true"],
-.tool-root[data-tool-theme="light"] [aria-checked="true"] {
+.tool-root[data-tool-theme="light"] [aria-selected="true"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [aria-pressed="true"]:not(.calc-dark *),
+.tool-root[data-tool-theme="light"] [aria-checked="true"]:not(.calc-dark *) {
   color: #fff;
   background-image: linear-gradient(90deg, #7c5cff, #2f8bff);
   background-color: transparent;
 }
 /* dark gradient cards keep their own palette */
-.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white"] {
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white"],
+.tool-root[data-tool-theme="light"] [data-on-dark][class~="text-white"] {
   color: #fff;
 }
 .tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/90"],

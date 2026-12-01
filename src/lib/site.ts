@@ -51,8 +51,6 @@ export type NavItem = {
   badge?: string;
   /** Extra path prefixes that should mark this item active (e.g. product pages). */
   matches?: readonly string[];
-  /** Renders the Tools dial (desktop) / sub-list (drawer) instead of a plain link. */
-  menu?: "tools";
 };
 
 export type ToolLink = {
@@ -67,7 +65,7 @@ export type ToolLink = {
   status: "live" | "soon";
 };
 
-/** Tools on the header palette, clockwise from the top right. */
+/** Tools listed on the /tools page. */
 export const toolLinks: readonly ToolLink[] = [
   {
     id: "volume",
@@ -128,9 +126,9 @@ export const navLinks: readonly NavItem[] = [
     href: "/tools",
     label: "Tools",
     badge: "New",
-    menu: "tools",
     matches: ["/calculator", "/roll-bend-calculator", "/tools/pressure", "/tools/structure", "/tools"],
   },
+  { href: "/blog", label: "Knowledge Centre" },
   { href: "/contact", label: "Contact Us" },
 ];
 
