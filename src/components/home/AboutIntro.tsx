@@ -63,7 +63,7 @@ export function AboutIntro() {
             }}
             className="mt-8 inline-flex items-center gap-2 font-semibold text-brand underline decoration-gold decoration-2 underline-offset-8 transition-colors hover:text-gold-dark"
           >
-            Read our story since 1967
+            Read our story: group roots since 1967
           </TrackedLink>
         </div>
       </Container>

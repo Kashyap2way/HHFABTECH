@@ -12,7 +12,7 @@ import { products } from "@/lib/products";
 import { SITE_URL } from "@/lib/site";
 
 // Fixed date: the sitemap is generated at build and reading the clock is not allowed while prerendering.
-const LAST_UPDATED = "2026-11-12";
+const LAST_UPDATED = "2026-12-01";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Open jobs only; lastmod is the real edit time so Google recrawls changed postings.

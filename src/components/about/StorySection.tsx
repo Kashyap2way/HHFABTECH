@@ -1,10 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Container } from "@/components/sections/Container";
 import { SectionHeading } from "@/components/sections/SectionHeading";
+import { HH_ENGITECH } from "@/lib/site";
 
 const facts = [
   { value: "1967", label: "Fabrication roots as HH Brothers" },
   { value: "6", label: "Tanker and tank product lines" },
+  { value: "304 / 316", label: "Stainless steel grades fabricated" },
   { value: "Pan India", label: "Supply and customer support" },
 ] as const;
 
@@ -17,41 +20,62 @@ export function StorySection() {
             id="story-title"
             align="left"
             eyebrow="About the company"
-            title="Engineering excellence built on experience"
+            title="Six decades of fabrication, focused on one craft"
             className="mb-6 md:mb-8"
           />
-          <div className="space-y-4 leading-relaxed text-muted-foreground md:text-lg">
+          <div className="space-y-5 leading-relaxed text-muted-foreground md:text-lg">
             <p>
-              HH FABTECH is a trusted manufacturer of petroleum, diesel,
-              chemical, stainless steel and water tankers, delivering reliable
-              and durable transportation solutions for industries across India.
+              HH FABTECH is the dedicated tanker division of a fabrication
+              family whose story began in 1967 with HH Brothers. That workshop
+              experience, in heavy plate work, welding and fabrication
+              discipline, is what we bring to every petroleum, chemical,
+              stainless steel and water tanker we build in Sanathal, Ahmedabad.
             </p>
             <p>
-              Built on decades of fabrication expertise, we combine modern
-              manufacturing technology with skilled craftsmanship to produce
-              tanker solutions that meet customer requirements and industry
-              standards.
-            </p>
-            <p>
-              Our commitment is to quality, innovation, safety and timely
-              delivery, so every product reflects our dedication to engineering
-              excellence.
+              Our group company{" "}
+              <a
+                href={HH_ENGITECH.url}
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-brand underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-dark"
+              >
+                {HH_ENGITECH.name}
+                <span className="sr-only">
+                  {" "}
+                  (opens {HH_ENGITECH.host} in a new tab)
+                </span>
+              </a>{" "}
+              builds tippers, trailers and heavy engineering products. HH
+              FABTECH narrows that experience to liquid transport and storage,
+              where weld quality, material choice and testing decide how long a
+              tank serves.
             </p>
           </div>
 
-          <dl className="mt-10 grid gap-4 sm:grid-cols-3">
-            {facts.map((f) => (
-              <div
-                key={f.label}
-                className="flex flex-col-reverse gap-1 rounded-2xl border border-brand/10 bg-[#f8f7fb] p-5"
-              >
-                <dt className="text-sm leading-snug text-muted-foreground">
-                  {f.label}
-                </dt>
-                <dd className="text-2xl font-bold text-brand">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <blockquote className="mt-8 border-l-4 border-gold bg-[#f8f7fb] py-4 pr-5 pl-6">
+            <p className="text-lg leading-snug font-semibold text-brand md:text-xl">
+              Every unit is fabricated to order, tested before dispatch and
+              backed by the engineering team that built it.
+            </p>
+          </blockquote>
+
+          <p className="mt-6 text-[15px] leading-relaxed text-muted-foreground">
+            Explore what we build in{" "}
+            <Link
+              href="/products"
+              className="font-semibold text-brand underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-dark"
+            >
+              our product range
+            </Link>{" "}
+            or see how we work as a{" "}
+            <Link
+              href="/tanker-manufacturer-gujarat"
+              className="font-semibold text-brand underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-dark"
+            >
+              tanker manufacturer in Gujarat
+            </Link>
+            .
+          </p>
         </div>
 
         {/* Photo collage */}
@@ -85,6 +109,27 @@ export function StorySection() {
             </p>
           </div>
         </div>
+      </Container>
+
+      {/* Premium stat band */}
+      <Container className="mt-14 md:mt-20">
+        <dl className="relative isolate grid gap-px overflow-hidden rounded-[2rem] bg-white/10 text-white shadow-[0_40px_80px_-40px_rgb(21_15_38/0.6)] sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_0%_0%,rgb(111_66_193/0.55),transparent_70%),radial-gradient(50%_100%_at_100%_100%,rgb(244_180_0/0.2),transparent_70%),#150f26]"
+          />
+          {facts.map((f) => (
+            <div
+              key={f.label}
+              className="flex flex-col-reverse gap-2 bg-[#150f26]/60 p-7 md:p-9"
+            >
+              <dt className="text-sm leading-snug text-white/80">{f.label}</dt>
+              <dd className="text-3xl font-bold text-gold md:text-4xl">
+                {f.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </Container>
     </section>
   );

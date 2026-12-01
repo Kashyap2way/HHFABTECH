@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CapabilitiesSection } from "@/components/about/CapabilitiesSection";
 import { StorySection } from "@/components/about/StorySection";
 import { milestones, Timeline } from "@/components/about/Timeline";
 import { ValuesSection } from "@/components/about/ValuesSection";
@@ -7,11 +8,11 @@ import { CtaBand } from "@/components/sections/CtaBand";
 import { PageHero } from "@/components/sections/PageHero";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site";
+import { HH_ENGITECH, SITE_URL } from "@/lib/site";
 
 const title = "About Us";
 const description =
-  "HH FABTECH is a manufacturer of petroleum, chemical, SS and water tankers in Ahmedabad, Gujarat, with fabrication expertise dating back to 1967.";
+  "HH FABTECH is the tanker division of a fabrication group with roots in 1967. We build petroleum, chemical, SS and water tankers in Sanathal, Ahmedabad, Gujarat.";
 
 export const metadata: Metadata = {
   title,
@@ -35,8 +36,12 @@ const aboutJsonLd = {
   description,
   mainEntity: {
     "@id": `${SITE_URL}/#business`,
-    foundingDate: "1967",
-    foundingLocation: "Ahmedabad, Gujarat, India",
+    parentOrganization: {
+      "@type": "Organization",
+      name: HH_ENGITECH.name,
+      url: HH_ENGITECH.url,
+      foundingDate: "2021",
+    },
   },
   hasPart: milestones.map((m) => ({
     "@type": "Event",
@@ -51,14 +56,15 @@ export default function AboutPage() {
     <>
       <PageHero
         eyebrow="About HH FABTECH"
-        title="Engineering excellence since 1967"
-        description="A family legacy of heavy fabrication, now focused on premium petroleum, chemical, stainless steel and water tankers."
+        title="Six decades of fabrication. One focused tanker builder."
+        description="A family legacy of heavy fabrication, now focused on petroleum, chemical, stainless steel and water tankers, built in Ahmedabad and supplied across India."
         image="/images/hero/hero3.webp"
         breadcrumbs={[{ name: "Home", href: "/" }, { name: "About Us" }]}
       />
       <StorySection />
       <Timeline />
       <ValuesSection />
+      <CapabilitiesSection />
       <VisitStrip />
       <CtaBand
         location="about_cta"

@@ -6,6 +6,22 @@ export const SITE_URL = (
 
 export const SITE_NAME = "HH FABTECH";
 
+/** Group company the About page links to. */
+export const HH_ENGITECH = {
+  name: "HH Engitech",
+  url: "https://hhengitech.com",
+  host: "hhengitech.com",
+} as const;
+
+/**
+ * Real, public profiles of the business (Google Business Profile, LinkedIn,
+ * YouTube, IndiaMART, Facebook...). Fill this in: it feeds `sameAs` in the
+ * structured data and helps Google tie these profiles to the site.
+ * Leave out anything that is not genuinely yours.
+ */
+export const sameAsProfiles: readonly string[] = [];
+
+
 /** Static on purpose: reading the clock during prerender is not allowed with Cache Components. */
 export const COPYRIGHT_YEAR = 2026;
 

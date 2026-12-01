@@ -1,4 +1,11 @@
-import { contact, SITE_NAME, SITE_URL } from "./site";
+import { products } from "./products";
+import {
+  contact,
+  HH_ENGITECH,
+  SITE_NAME,
+  SITE_URL,
+  sameAsProfiles,
+} from "./site";
 
 export const siteJsonLd = {
   "@context": "https://schema.org",
@@ -13,9 +20,10 @@ export const siteJsonLd = {
       telephone: "+91-9879111233",
       email: contact.email,
       description:
-        "Manufacturer of Petroleum, Diesel, Chemical, SS, Water Tankers, Fuel Bowsers and Storage Tanks in Ahmedabad, Gujarat.",
+        "Manufacturer of Petroleum, Diesel, Chemical, SS, Water Tankers, Fuel Bowsers and Storage Tanks in Ahmedabad, Gujarat. Part of a fabrication group with roots in 1967.",
       address: { "@type": "PostalAddress", ...contact.postal },
       geo: { "@type": "GeoCoordinates", ...contact.geo },
+      hasMap: contact.mapsUrl,
       openingHoursSpecification: {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: [
@@ -37,7 +45,33 @@ export const siteJsonLd = {
         areaServed: "IN",
         availableLanguage: ["en", "hi", "gu"],
       })),
-      areaServed: "IN",
+      areaServed: [
+        { "@type": "Country", name: "India" },
+        { "@type": "AdministrativeArea", name: "Gujarat" },
+      ],
+      knowsAbout: [
+        "Petroleum tankers",
+        "Chemical tankers",
+        "Stainless steel tankers",
+        "Water tankers",
+        "Fuel bowsers",
+        "Storage tanks",
+      ],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "HH FABTECH tankers and storage tanks",
+        itemListElement: products.map((p) => ({
+          "@type": "OfferCatalog",
+          name: p.name,
+          url: `${SITE_URL}/${p.slug}`,
+        })),
+      },
+      parentOrganization: {
+        "@type": "Organization",
+        name: HH_ENGITECH.name,
+        url: HH_ENGITECH.url,
+      },
+      ...(sameAsProfiles.length ? { sameAs: sameAsProfiles } : {}),
     },
     {
       "@type": "WebSite",

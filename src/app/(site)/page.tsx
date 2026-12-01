@@ -12,6 +12,7 @@ import { products } from "@/lib/products";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  title: { absolute: "Tanker Manufacturer in Ahmedabad, Gujarat | HH FABTECH" },
   alternates: { canonical: "/" },
 };
 

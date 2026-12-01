@@ -4,11 +4,11 @@
     {
       "name": "Kardo Copy Paste",
       "trigger": "UserPromptSubmit",
-      "description": "Copies all files from HHFABTECH-TestBranch into HHFABTECH main src, creating missing folders as needed.",
+      "description": "Smart copy from TestBranch to HHFABTECH main, preserving custom features.",
       "matcher": "(?i)kardo copy paste",
       "action": {
         "type": "agent",
-        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Use robocopy to copy all files from C:\\Users\\Admin\\Downloads\\HHFABTECH-TestBranch\\HHFABTECH-TestBranch\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src with flags /E /IS /IT /NP. If that path errors, search C:\\Users\\Admin\\Downloads for a folder matching *HHFABTECH-TestBranch* that contains a src subfolder with tsx files, and use that. Report the final summary line showing total files copied."
+        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Find the latest HHFABTECH TestBranch src by searching C:\\Users\\Admin\\Downloads for a folder matching *HHFABTECH-TestBranch* that contains a src subfolder with the most .tsx files. Use robocopy with /E /IS /IT /NP to copy it into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src. After copying, re-apply the justified text rule to globals.css if it is missing: inside the @layer base block, after the prefers-reduced-motion media query closing brace, add: p, li, address, blockquote, dd { text-align: justify; text-align-last: left; hyphens: auto; overflow-wrap: break-word; }. Report total files copied and whether the globals.css rule was present or re-added."
       }
     }
   ]

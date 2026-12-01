@@ -15,9 +15,9 @@ const poppins = Poppins({
 });
 
 const defaultTitle =
-  "HH FABTECH | Petroleum, Chemical, SS & Water Tanker Manufacturer";
+  "Tanker Manufacturer in Ahmedabad, Gujarat | HH FABTECH";
 const defaultDescription =
-  "HH FABTECH is a leading manufacturer of Petroleum Tankers, Chemical Tankers, SS Tankers, Water Tankers, Fuel Bowsers and Storage Tanks based in Ahmedabad, Gujarat.";
+  "Petroleum, chemical, SS and water tanker manufacturer in Ahmedabad, Gujarat. Custom fuel bowsers and storage tanks, hydro-tested before dispatch, supplied across India.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -27,17 +27,6 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  keywords: [
-    "Petroleum Tanker Manufacturer",
-    "Diesel Tanker",
-    "Chemical Tanker",
-    "SS Tanker",
-    "Water Tanker",
-    "Fuel Bowser",
-    "Storage Tank",
-    "Ahmedabad",
-    "Gujarat",
-  ],
   robots: {
     index: true,
     follow: true,
@@ -57,7 +46,7 @@ export const metadata: Metadata = {
     url: "/",
     title: defaultTitle,
     description:
-      "Leading manufacturer of Petroleum, Chemical, SS, Water Tankers, Fuel Bowsers and Storage Tanks based in Ahmedabad, Gujarat.",
+      "Petroleum, chemical, SS and water tanker manufacturer in Ahmedabad, Gujarat. Custom fuel bowsers and storage tanks, supplied across India.",
     images: [
       {
         url: "/images/products/petroleum.webp",
@@ -68,6 +57,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: defaultTitle,
+    description: defaultDescription,
     images: ["/images/products/petroleum.webp"],
   },
 };

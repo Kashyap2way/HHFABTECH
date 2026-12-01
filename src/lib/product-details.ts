@@ -132,9 +132,9 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "petroleum-tanker",
     name: "Petroleum / Diesel Tanker",
     category: "Petroleum Tanker",
-    metaTitle: "Petroleum / Diesel Tanker Manufacturer",
+    metaTitle: "Petroleum Tanker Manufacturer in Gujarat | 12–40 KL",
     metaDescription:
-      "Petroleum and diesel tankers for IOCL, HPCL, Jio-bp, Nayara and Essar, from 12 KL to 40 KL with custom compartments, top or bottom loading. Made in Ahmedabad.",
+      "Petroleum and diesel tankers for IOCL, HPCL, Jio-bp, Nayara and Essar, from 12 KL to 40 KL with custom compartments, top or bottom loading. Made in Ahmedabad, Gujarat.",
     eyebrow: "Petroleum / Diesel Tanker",
     title: "Petroleum & diesel tankers built for safe fuel transport",
     tagline:
@@ -324,7 +324,7 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "chemical-tanker",
     name: "Chemical Tanker",
     category: "Chemical Tanker",
-    metaTitle: "Chemical Tanker Manufacturer",
+    metaTitle: "Chemical Tanker Manufacturer in Gujarat | 10–20 Ton",
     metaDescription:
       "Corrosion-resistant chemical tankers for HCL, H₂SO₄, HNO₃ and hazardous liquids, available in 10, 12, 15 and 20 ton capacities. Leak-proof, heavy-duty, custom built.",
     eyebrow: "Chemical Tanker",
@@ -442,7 +442,7 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "ss-tanker",
     name: "SS Tanker",
     category: "Stainless Steel Tanker",
-    metaTitle: "SS Tanker Manufacturer | Food Grade Stainless Steel",
+    metaTitle: "SS Tanker Manufacturer in Gujarat | SS 304 / 316",
     metaDescription:
       "Food-grade stainless steel tankers in SS 304 and SS 316 for milk, edible oil, pharmaceutical and chemical industries. Mirror polished, TIG welded, leak proof.",
     eyebrow: "Stainless Steel Tanker",
@@ -558,7 +558,7 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "fuel-bowser",
     name: "Fuel Bowser",
     category: "Fuel Bowser",
-    metaTitle: "Fuel Bowser Manufacturer | Mobile Diesel Dispensing",
+    metaTitle: "Fuel Bowser Manufacturer in Gujarat | 500–5000 L",
     metaDescription:
       "Mobile fuel bowsers from 500 L to 5000 L with AC, DC or manual pumps, mechanical or digital flow meters and 10–20 m hoses. For construction, mining and fleets.",
     eyebrow: "Fuel Bowser",
@@ -701,7 +701,7 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "storage-tank",
     name: "Vertical / Capsule Storage Tank",
     category: "Storage Tank",
-    metaTitle: "Storage Tank Manufacturer | Vertical & Capsule Tanks",
+    metaTitle: "Storage Tank Manufacturer in Gujarat | Vertical & Capsule",
     metaDescription:
       "Vertical and capsule storage tanks from 5 KL to 40 KL for petroleum, diesel, water, chemicals and lubricants. Hydro tested, leak proof, custom nozzles and accessories.",
     eyebrow: "Storage Tank",
@@ -857,7 +857,7 @@ export const productDetails: readonly ProductDetail[] = [
     slug: "water-tanker",
     name: "Water Tanker",
     category: "Water Tanker",
-    metaTitle: "Water Tanker Manufacturer | Municipal & Industrial",
+    metaTitle: "Water Tanker Manufacturer in Gujarat | 5–20 KL",
     metaDescription:
       "Water tankers from 5 KL to 20 KL in mild or stainless steel for municipal supply, construction, mining, farms and industry. Leak-proof, anti-corrosion coated.",
     eyebrow: "Water Tanker",
