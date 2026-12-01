@@ -55,26 +55,56 @@ export type NavItem = {
   menu?: "tools";
 };
 
-export type ToolLink =
-  | { empty?: false; href: string; label: string; description: string; icon: "volume" | "bend" }
-  | { empty: true; label: string };
+export type ToolLink = {
+  id: "volume" | "bend" | "pressure" | "structure";
+  href: string;
+  /** one small word, written on the palette */
+  short: string;
+  /** full name, shown on hover */
+  label: string;
+  /** what the tool does, shown on hover */
+  description: string;
+  status: "live" | "soon";
+};
 
-/** Tools shown in the header dial, in spiral order. Two slots are held for future tools. */
+/** Tools on the header palette, clockwise from the top right. */
 export const toolLinks: readonly ToolLink[] = [
   {
+    id: "volume",
     href: "/calculator",
-    label: "Volume calculator",
-    description: "Tank capacity and fill level",
-    icon: "volume",
+    short: "Volume",
+    label: "Tank Volume Calculator",
+    description:
+      "Capacity and partial-fill volume for 11 tank shapes, with a live 3D model, sheet length and a bend plan.",
+    status: "live",
   },
   {
+    id: "bend",
     href: "/roll-bend-calculator",
-    label: "Bend calculator",
-    description: "Roll offset reading",
-    icon: "bend",
+    short: "Bend",
+    label: "Roll Bend Offset Calculator",
+    description:
+      "Top-roller offset reading for a 3-roller bending machine from radius, thickness, material and sheet width.",
+    status: "live",
   },
-  { empty: true, label: "Coming soon" },
-  { empty: true, label: "Coming soon" },
+  {
+    id: "pressure",
+    href: "/tools/pressure",
+    short: "Pressure",
+    label: "Pressure Tank Designer",
+    description:
+      "Calculate and design a tank for a given gas, pressure and temperature.",
+    status: "soon",
+  },
+  {
+    id: "structure",
+    href: "/tools/structure",
+    short: "Structure",
+    label: "Chassis Structure Analysis",
+    description:
+      "Structural analysis for custom multi-axle chassis on special-purpose vehicles.",
+    status: "soon",
+  },
 ];
 
 export const productLinks: readonly NavItem[] = [
@@ -99,7 +129,7 @@ export const navLinks: readonly NavItem[] = [
     label: "Tools",
     badge: "New",
     menu: "tools",
-    matches: ["/calculator", "/roll-bend-calculator"],
+    matches: ["/calculator", "/roll-bend-calculator", "/tools/pressure", "/tools/structure"],
   },
   { href: "/contact", label: "Contact Us" },
 ];

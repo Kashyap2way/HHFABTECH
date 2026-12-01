@@ -1,48 +1,128 @@
 "use client";
 
-import { CalculatorIcon, PlusIcon, RulerIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  type MouseEvent as ReactMouseEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
+import { track } from "@/lib/analytics/events";
 import { type NavItem, toolLinks } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const W = 480;
-const H = 470;
-const CX = 240;
-const CY = 228;
-const R0 = 188; // start radius: the spiral begins right under the "Tools" title
-const K = 0.12; // decay per radian
-const T_END = 6.6;
-const NODE_T = [0.75, 2.35, 3.95, 5.55] as const;
-const START = -Math.PI / 2; // 12 o'clock, then clockwise (screen angle grows clockwise)
+/* ---------- snail geometry (SVG units) ----------
+ * One continuous logarithmic spiral. Its open head sits right under the "Tools" title and it curls
+ * clockwise toward the centre, so every turn is joined to the one outside it.
+ */
+const W = 360;
+const H = 392;
+const CX = 180;
+const CY = 196;
+const R0 = 150; // centre-line radius at the head
+const K = 0.138; // each full turn shrinks the radius to ~42%
+const BAND = 0.36; // ribbon width as a fraction of the radius
+const THETA_END = 14.4; // about 2.3 turns
+const START = -Math.PI / 2; // 12 o'clock, then clockwise
+const GAP = 0.05; // radians left between neighbouring tiles
+const TOOL_STEP = 0.6; // the four tool tiles are the biggest
 
-const at = (t: number) => {
-  const r = R0 * Math.exp(-K * t);
-  const a = START + t;
-  return { x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) };
+const rAt = (th: number) => R0 * Math.exp(-K * th);
+const pt = (th: number, f: number) => {
+  const r = rAt(th) * f;
+  const a = START + th;
+  return [CX + r * Math.cos(a), CY + r * Math.sin(a)] as const;
 };
+const f2 = (n: number) => n.toFixed(1);
 
-const Icon = ({ name }: { name: "volume" | "bend" }) =>
-  name === "volume" ? (
-    <CalculatorIcon aria-hidden="true" className="size-6" />
-  ) : (
-    <RulerIcon aria-hidden="true" className="size-6" />
-  );
+type Tile = { d: string; x: number; y: number; nx: number; ny: number; rot: number };
+
+function buildTiles(): Tile[] {
+  const out: Tile[] = [];
+  let th = 0;
+  let i = 0;
+  const fo = 1 + BAND / 2 - 0.015;
+  const fi = 1 - BAND / 2 + 0.015;
+  while (th < THETA_END - 0.05) {
+    const step =
+      i < toolLinks.length ? TOOL_STEP : Math.max(0.14, 0.46 * (rAt(th) / R0) ** 0.32);
+    const a = th + GAP / 2;
+    const b = Math.min(th + step, THETA_END) - GAP / 2;
+    const n = 5;
+    const outer: string[] = [];
+    const inner: string[] = [];
+    for (let s = 0; s <= n; s++) {
+      const t = a + ((b - a) * s) / n;
+      const [ox, oy] = pt(t, fo);
+      const [ix, iy] = pt(t, fi);
+      outer.push(`${f2(ox)} ${f2(oy)}`);
+      inner.unshift(`${f2(ix)} ${f2(iy)}`);
+    }
+    const mid = (a + b) / 2;
+    const [x, y] = pt(mid, 1);
+    const ang = START + mid;
+    let rot = ((((ang * 180) / Math.PI + 90 + 180) % 360) + 360) % 360 - 180;
+    if (rot > 90) rot -= 180;
+    if (rot < -90) rot += 180;
+    out.push({
+      d: `M${outer.join("L")}L${inner.join("L")}Z`,
+      x,
+      y,
+      nx: Math.cos(ang),
+      ny: Math.sin(ang),
+      rot,
+    });
+    th += step;
+    i++;
+  }
+  return out;
+}
+
+function shellPath() {
+  const outer: string[] = [];
+  const inner: string[] = [];
+  for (let t = 0; t <= THETA_END; t += 0.08) {
+    const r = rAt(t);
+    const a = START + t;
+    const po = r * (1 + BAND / 2) + 6 + 0.03 * r;
+    const pi = Math.max(2, r * (1 - BAND / 2) - 6 - 0.03 * r);
+    outer.push(`${f2(CX + po * Math.cos(a))} ${f2(CY + po * Math.sin(a))}`);
+    inner.unshift(`${f2(CX + pi * Math.cos(a))} ${f2(CY + pi * Math.sin(a))}`);
+  }
+  return `M${outer.join("L")}L${inner.join("L")}Z`;
+}
+
+function centreLine() {
+  const pts: string[] = [];
+  for (let t = 0; t <= THETA_END; t += 0.08) {
+    const [x, y] = pt(t, 1);
+    pts.push(`${f2(x)} ${f2(y)}`);
+  }
+  return `M${pts.join("L")}`;
+}
+
+const TILES = buildTiles();
+const SHELL = shellPath();
+const CENTRE = centreLine();
 
 /**
- * Desktop "Tools" item. Hover or keyboard focus opens a glass dial: a slowly spinning disc with soft
- * edges, and a spiral that curls clockwise out of the title with one node per tool.
+ * Desktop "Tools" item. Hover or keyboard focus opens a snail: a spiral of white tiles on a dark
+ * shell, head under the title, curling clockwise. The first four tiles are the tools.
  */
 export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) {
   const [open, setOpen] = useState(false);
+  const [hot, setHot] = useState<number | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const timer = useRef<number | undefined>(undefined);
   const touchRef = useRef(false);
-  const panelId = useId();
+  const uid = useId().replace(/:/g, "");
 
   useEffect(() => {
     setOpen(false);
+    setHot(null);
   }, [pathname]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -52,17 +132,13 @@ export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) 
   };
   const hide = () => {
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(false), 160);
+    timer.current = window.setTimeout(() => {
+      setOpen(false);
+      setHot(null);
+    }, 160);
   };
 
-  const path = useMemo(() => {
-    const pts: string[] = [];
-    for (let i = 0; i <= 90; i++) {
-      const p = at((T_END * i) / 90);
-      pts.push(`${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
-    }
-    return pts.join("");
-  }, []);
+  const tool = hot === null ? null : toolLinks[hot];
 
   return (
     <div
@@ -78,7 +154,10 @@ export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) 
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hide();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
+        if (e.key === "Escape") {
+          setOpen(false);
+          setHot(null);
+        }
       }}
     >
       <TrackedLink
@@ -86,12 +165,12 @@ export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) 
         aria-current={active ? "page" : undefined}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
+        aria-controls={open ? `${uid}-panel` : undefined}
         onPointerDown={(e) => {
           touchRef.current = e.pointerType === "touch";
         }}
         onClick={(e) => {
-          // Touch has no hover: the first tap opens the dial, the second follows the link.
+          // Touch has no hover: the first tap opens the snail, the second follows the link.
           if (touchRef.current && !open) {
             e.preventDefault();
             show();
@@ -114,112 +193,149 @@ export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) 
 
       {open ? (
         <div
-          id={panelId}
-          className="tools-panel-in absolute top-full left-1/2 z-50 -mt-1 pt-3"
-          style={{ width: W, height: H }}
+          id={`${uid}-panel`}
+          className="snail-drop absolute top-full left-1/2 z-50 w-[380px] pt-1"
+          style={{ transformOrigin: "50% 0" }}
         >
-          {/* glass plate */}
-          <div className="absolute inset-x-0 top-3 bottom-0 overflow-hidden rounded-[2.2rem] border border-white/20 bg-[#0b0a16]/75 shadow-[0_40px_90px_-20px_rgb(79_70_229/0.55),0_1px_0_rgb(255_255_255/0.2)_inset] backdrop-blur-2xl backdrop-saturate-150">
-            <div aria-hidden="true" className="absolute -top-24 -left-20 size-72 rounded-full bg-[radial-gradient(circle,rgb(124_92_255/0.55),transparent_65%)] blur-2xl" />
-            <div aria-hidden="true" className="absolute -right-20 -bottom-24 size-80 rounded-full bg-[radial-gradient(circle,rgb(47_139_255/0.45),transparent_65%)] blur-2xl" />
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="mx-auto block h-auto w-[360px] -translate-x-10 overflow-visible"
+            aria-label="Tools"
+          >
+            <defs>
+              <linearGradient id={`${uid}-shell`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#241466" />
+                <stop offset="1" stopColor="#0c0a26" />
+              </linearGradient>
+              <linearGradient id={`${uid}-tile`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffffff" />
+                <stop offset="1" stopColor="#e9e4fb" />
+              </linearGradient>
+              <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#fff0b8" />
+                <stop offset="1" stopColor="#f0b83a" />
+              </linearGradient>
+              <filter id={`${uid}-glow`} x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="9" />
+              </filter>
+              <filter id={`${uid}-shadow`} x="-10%" y="-10%" width="120%" height="125%">
+                <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#05031a" floodOpacity=".45" />
+              </filter>
+              {/* the shell is drawn in along the spiral, head first */}
+              <mask id={`${uid}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+                <path className="snail-reveal" pathLength={1} d={CENTRE} fill="none" stroke="#fff" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round" />
+              </mask>
+            </defs>
 
-            {/* spinning disc, soft edges, hole in the middle */}
-            <div
-              aria-hidden="true"
-              className="dvd-spin absolute rounded-full opacity-80"
-              style={{
-                width: 400,
-                height: 400,
-                left: CX - 200,
-                top: CY - 200 - 12,
-                background:
-                  "repeating-radial-gradient(circle at 50% 50%, rgb(255 255 255 / .09) 0 1px, transparent 1px 7px), conic-gradient(from 20deg, #7c5cff, #2f8bff, #5cf0ff, #ffffff, #a78bfa, #ff7ad9, #7c5cff, #2f8bff, #ffffff, #7c5cff)",
-                maskImage:
-                  "radial-gradient(circle, transparent 0 7%, #000 10%, #000 52%, transparent 71%)",
-                WebkitMaskImage:
-                  "radial-gradient(circle, transparent 0 7%, #000 10%, #000 52%, transparent 71%)",
-                filter: "blur(1.2px) saturate(1.2)",
-              }}
-            />
-            {/* glass sheen over the disc */}
-            <div
-              aria-hidden="true"
-              className="absolute rounded-full"
-              style={{
-                width: 400,
-                height: 400,
-                left: CX - 200,
-                top: CY - 200 - 12,
-                background:
-                  "radial-gradient(circle at 32% 24%, rgb(255 255 255 / .28), transparent 42%)",
-                maskImage: "radial-gradient(circle, #000 40%, transparent 70%)",
-                WebkitMaskImage: "radial-gradient(circle, #000 40%, transparent 70%)",
-              }}
-            />
+            <g mask={`url(#${uid}-mask)`}>
+              <path d={SHELL} fill="#7c5cff" opacity=".55" filter={`url(#${uid}-glow)`} />
+              <path d={SHELL} fill={`url(#${uid}-shell)`} stroke="#140c3a" strokeWidth="5" strokeLinejoin="round" />
+              <path d={SHELL} fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="1" strokeLinejoin="round" />
+            </g>
 
-            {/* spiral */}
-            <svg
-              aria-hidden="true"
-              viewBox={`0 0 ${W} ${H}`}
-              className="pointer-events-none absolute inset-x-0 top-[-12px] h-full w-full"
-            >
-              <defs>
-                <linearGradient id={`${panelId}-g`} x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#d9ccff" />
-                  <stop offset=".5" stopColor="#8fa8ff" />
-                  <stop offset="1" stopColor="#5cf0ff" />
-                </linearGradient>
-                <filter id={`${panelId}-b`} x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="5" />
-                </filter>
-              </defs>
-              <path className="tools-spiral" pathLength={1} d={path} fill="none" stroke="#8f7dff" strokeOpacity=".7" strokeWidth="14" strokeLinecap="round" filter={`url(#${panelId}-b)`} />
-              <path className="tools-spiral" pathLength={1} d={path} fill="none" stroke={`url(#${panelId}-g)`} strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-
-            <p className="absolute top-3 left-1/2 -translate-x-1/2 font-mono text-[10px] tracking-[0.3em] text-white/60 uppercase">
-              Tools
-            </p>
-
-            <ul aria-label="Tools" className="absolute inset-0 top-[-12px]">
-              {toolLinks.map((t, i) => {
-                const p = at(NODE_T[i]);
-                const delay = `${0.35 + i * 0.16}s`;
-                const pos = { left: p.x, top: p.y, animationDelay: delay } as const;
-                if (t.empty)
+            <g filter={`url(#${uid}-shadow)`}>
+              {TILES.map((t, i) => {
+                const isTool = i < toolLinks.length;
+                const delay = `${0.08 + i * 0.026}s`;
+                if (!isTool)
                   return (
-                    <li key={`e${i}`} className="tools-node absolute" style={pos}>
-                      <span
-                        role="img"
-                        aria-label="Reserved for a future tool"
-                        className="grid size-14 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.04] text-white/40 backdrop-blur-md"
-                      >
-                        <PlusIcon aria-hidden="true" className="size-5" />
-                      </span>
-                      <span className="absolute top-full left-1/2 mt-1.5 -translate-x-1/2 text-[11px] whitespace-nowrap text-white/45">
-                        {t.label}
-                      </span>
-                    </li>
+                    <path
+                      key={i}
+                      className="snail-tile"
+                      style={{ animationDelay: delay }}
+                      d={t.d}
+                      fill={`url(#${uid}-tile)`}
+                      fillOpacity={0.9 - Math.min(0.45, i * 0.012)}
+                      stroke="#fff"
+                      strokeOpacity={0.4}
+                      strokeWidth="2.4"
+                      strokeLinejoin="round"
+                      pointerEvents="none"
+                    />
                   );
+                const l = toolLinks[i];
+                const lift = hot === i ? 7 : 0;
+                const go = (e: ReactMouseEvent) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  track({ name: "cta_click", label: l.label, location: "header_tools_snail" });
+                  router.push(l.href);
+                };
                 return (
-                  <li key={t.href} className="tools-node absolute" style={pos}>
-                    <TrackedLink
-                      href={t.href}
-                      event={{ name: "cta_click", label: t.label, location: "header_tools_dial" }}
-                      className="group/n flex flex-col items-center focus-visible:outline-none"
+                  <g key={l.id} className="snail-tile" style={{ animationDelay: delay }}>
+                    <a
+                      href={l.href}
+                      onClick={go}
+                      onPointerEnter={() => setHot(i)}
+                      onFocus={() => setHot(i)}
+                      onBlur={() => setHot((h) => (h === i ? null : h))}
+                      aria-label={`${l.label}${l.status === "soon" ? ", coming soon" : ""}`}
+                      className="cursor-pointer outline-none"
                     >
-                      <span className="grid size-14 place-items-center rounded-full border border-white/40 bg-linear-to-br from-[#7c5cff]/80 to-[#2f8bff]/80 text-white shadow-[0_10px_30px_-6px_rgb(79_70_229/0.9),0_1px_0_rgb(255_255_255/0.4)_inset] backdrop-blur-md transition group-hover/n:scale-110 group-focus-visible/n:scale-110 group-focus-visible/n:ring-4 group-focus-visible/n:ring-white/50">
-                        <Icon name={t.icon} />
-                      </span>
-                      <span className="absolute top-full mt-1.5 text-center whitespace-nowrap">
-                        <span className="block text-[13px] font-semibold text-white">{t.label}</span>
-                        <span className="block text-[10.5px] text-white/60">{t.description}</span>
-                      </span>
-                    </TrackedLink>
-                  </li>
+                      <g
+                        style={{
+                          transform: `translate(${t.nx * lift}px, ${t.ny * lift}px)`,
+                          transition: "transform .2s cubic-bezier(.22,1,.36,1), opacity .2s",
+                          opacity: hot !== null && hot !== i ? 0.6 : 1,
+                        }}
+                      >
+                        <path
+                          d={t.d}
+                          fill={hot === i ? `url(#${uid}-gold)` : `url(#${uid}-tile)`}
+                          stroke={hot === i ? "#fff6d6" : "#fff"}
+                          strokeWidth="2.4"
+                          strokeLinejoin="round"
+                        />
+                        <text
+                          x={t.x}
+                          y={t.y}
+                          transform={`rotate(${t.rot.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)})`}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize="9"
+                          fontWeight="800"
+                          letterSpacing="1"
+                          fill="#2a1a78"
+                          style={{ pointerEvents: "none", textTransform: "uppercase" }}
+                        >
+                          {l.short}
+                        </text>
+                        {l.status === "soon" ? (
+                          <circle cx={t.x + t.nx * 17} cy={t.y + t.ny * 17} r="2.2" fill="#d97706" pointerEvents="none" />
+                        ) : null}
+                      </g>
+                    </a>
+                  </g>
                 );
               })}
-            </ul>
+            </g>
+          </svg>
+
+          {/* full name and function of the hovered tile */}
+          <div
+            aria-live="polite"
+            className="mx-auto mt-1 min-h-[92px] w-[330px] rounded-2xl border border-white/15 bg-[#0d0a26]/95 p-3.5 text-white shadow-[0_20px_44px_-16px_rgb(79_70_229/0.7),0_1px_0_rgb(255_255_255/0.12)_inset] backdrop-blur-xl"
+          >
+            {tool ? (
+              <div key={tool.id} className="snail-card">
+                <p className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-bold">{tool.label}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase",
+                      tool.status === "live" ? "bg-[#34d399]/20 text-[#7ef0c0]" : "bg-[#ffb55e]/20 text-[#ffcf8f]",
+                    )}
+                  >
+                    {tool.status === "live" ? "Live" : "Coming soon"}
+                  </span>
+                </p>
+                <p className="mt-1 text-[12.5px] leading-snug text-[#c4bee8]">{tool.description}</p>
+              </div>
+            ) : (
+              <p className="grid h-[64px] place-items-center text-center text-[12.5px] text-[#9b94cc]">
+                Point at a tile to see what each tool does.
+              </p>
+            )}
           </div>
         </div>
       ) : null}

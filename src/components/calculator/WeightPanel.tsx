@@ -75,7 +75,8 @@ export function WeightPanel({
   calc: CalculatorApi;
   baffle: BaffleState;
 }) {
-  const [token, setToken] = useState<string | null>(null);
+  // Demo mode: weight panel is unlocked for everyone.
+  const [token, setToken] = useState<string | null>("demo");
   const [password, setPassword] = useState("");
   const [lockMsg, setLockMsg] = useState("");
   const [busy, setBusy] = useState(false);
