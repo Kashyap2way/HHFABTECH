@@ -1,15 +1,14 @@
 "use client";
 
-import { ArrowLeftIcon, LockIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fmt } from "@/lib/calculator/units";
 import { DEFAULTS, MATERIALS, type MaterialId, MM_PER_FT, type RollBendInput, toMm, type WidthUnit } from "@/lib/rollbend/core";
 import { buildPlan, type PlanShape } from "@/lib/rollbend/plan";
-import { isBendUnlocked, loadPlanInput, lockBend, type StoredPlanInput } from "@/lib/rollbend/unlock";
+import { loadPlanInput, type StoredPlanInput } from "@/lib/rollbend/unlock";
 import { evalExpr } from "@/lib/calculator/units";
 import { cn } from "@/lib/utils";
-import { BendPasswordForm } from "./BendPasswordForm";
 import { BendStage, type StageMachine, useSeek } from "./BendStage";
 import { Field, glass, inputCls, Label } from "./RollBendTool";
 
@@ -17,25 +16,14 @@ const n = (s: string) => evalExpr(s);
 
 export function BendPlanView() {
   const [ready, setReady] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
   const [input, setInput] = useState<StoredPlanInput | null>(null);
 
   useEffect(() => {
-    setUnlocked(isBendUnlocked());
     setInput(loadPlanInput());
     setReady(true);
   }, []);
 
-  if (!ready) return <div className="h-64" aria-busy="true" />;
-
-  if (!unlocked)
-    return (
-      <div className={cn(glass, "mx-auto max-w-md p-6 sm:p-8")}>
-        <h2 className="mb-1 text-xl font-semibold text-white">Bend sheet plan</h2>
-        <p className="mb-5 text-sm text-[#a8a2d4]">Enter the password to open the bend plan.</p>
-        <BendPasswordForm onUnlocked={() => setUnlocked(true)} />
-      </div>
-    );
+  if (!ready) return <PlanSkeleton />;
 
   if (!input)
     return (
@@ -54,10 +42,23 @@ export function BendPlanView() {
       </div>
     );
 
-  return <Plan stored={input} onLock={() => { lockBend(); setUnlocked(false); }} />;
+  return <Plan stored={input} />;
 }
 
-function Plan({ stored, onLock }: { stored: StoredPlanInput; onLock: () => void }) {
+/** Same footprint as the real plan so the page does not jump when it appears. */
+export function PlanSkeleton() {
+  return (
+    <div className="grid animate-pulse gap-6" aria-busy="true" aria-label="Loading bend plan">
+      <div className={cn(glass, "h-44")} />
+      <div className={cn(glass, "h-[520px]")} />
+    </div>
+  );
+}
+
+const enter = (i: number) => ({ animationDelay: `${i * 70}ms` });
+const ENTER = "animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both ease-out motion-reduce:animate-none";
+
+function Plan({ stored }: { stored: StoredPlanInput }) {
   const [thick, setThick] = useState(String(Number(stored.thicknessMm.toFixed(2))));
   const [width, setWidth] = useState("4");
   const [wUnit, setWUnit] = useState<WidthUnit>("ft");
@@ -156,18 +157,14 @@ function Plan({ stored, onLock }: { stored: StoredPlanInput; onLock: () => void 
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={cn("flex flex-wrap items-center justify-between gap-3", ENTER)} style={enter(0)}>
         <Link href="/calculator" className="inline-flex items-center gap-2 text-sm font-semibold text-[#b9b4dd] hover:text-white">
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
           Back to the volume calculator
         </Link>
-        <button type="button" onClick={onLock} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20">
-          <LockIcon aria-hidden="true" className="size-3.5" />
-          Lock
-        </button>
       </div>
 
-      <section aria-label="Job" className={cn(glass, "p-5 sm:p-7")}>
+      <section aria-label="Job" className={cn(glass, "p-5 sm:p-7", ENTER)} style={enter(1)}>
         <p className="font-mono text-[11px] tracking-[0.2em] text-[#8f7dff] uppercase">Job from the volume calculator</p>
         <p className="mt-1 text-lg font-semibold text-white">
           {shapeName} tank · {dimText} · shell length {fmt(stored.L, 0)} mm
@@ -210,7 +207,7 @@ function Plan({ stored, onLock }: { stored: StoredPlanInput; onLock: () => void 
 
       {plan ? (
         <>
-          <section aria-label="Bending animation" className={cn(glass, "p-4 sm:p-6")}>
+          <section aria-label="Bending animation" className={cn(glass, "p-4 sm:p-6", ENTER)} style={enter(2)}>
             <BendStage
               steps={plan.steps}
               totalMm={plan.totalMm}
@@ -219,6 +216,7 @@ function Plan({ stored, onLock }: { stored: StoredPlanInput; onLock: () => void 
               seek={seek}
               onStepChange={onStep}
               title="Forming animation"
+              guided
             />
           </section>
 
@@ -230,13 +228,13 @@ function Plan({ stored, onLock }: { stored: StoredPlanInput; onLock: () => void 
             </ul>
           ) : null}
 
-          <section aria-labelledby="bp-steps" className={cn(glass, "p-5 sm:p-7")}>
+          <section aria-labelledby="bp-steps" className={cn(glass, "p-5 sm:p-7", ENTER)} style={enter(3)}>
             <p className="font-mono text-[11px] tracking-[0.2em] text-[#8f7dff] uppercase">Step by step</p>
             <h2 id="bp-steps" className="mt-1 text-xl font-semibold text-white">
               Bend schedule · sheet {fmt(plan.totalMm, 0)} mm long
             </h2>
             <p className="mt-1 text-sm text-[#b9b4dd]">
-              Distances run from the leading edge of the sheet along the neutral axis. Press a row to jump the animation to it.
+              Distances run from the leading edge of the sheet along the neutral axis. Press Play: the sheet feeds by itself and stops wherever the offset height must change. Set the height, press Continue, and it carries on to the end of the shell. Click a row to jump to it.
             </p>
             <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10 bg-black/30">
               <table className="w-full min-w-[760px] font-mono text-sm tabular-nums">

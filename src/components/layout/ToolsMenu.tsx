@@ -13,60 +13,66 @@ import { track } from "@/lib/analytics/events";
 import { type NavItem, toolLinks } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/* ---------- snail geometry (SVG units) ----------
- * One continuous logarithmic spiral. Its open head sits right under the "Tools" title and it curls
- * clockwise toward the centre, so every turn is joined to the one outside it.
+/* ---------- compact snail geometry (SVG units, y down) ----------
+ * One gentle spiral hook. Its head hangs from the header on a stem with concave fillets, then it
+ * curls clockwise through exactly four tiles (one per tool). Tile length is constant, so the angle
+ * each tile covers is solved from the radius there: no tile is squashed as the spiral tightens.
  */
-const W = 360;
-const H = 392;
-const CX = 180;
-const CY = 196;
-const R0 = 150; // centre-line radius at the head
-const K = 0.138; // each full turn shrinks the radius to ~42%
-const BAND = 0.36; // ribbon width as a fraction of the radius
-const THETA_END = 14.4; // about 2.3 turns
-const START = -Math.PI / 2; // 12 o'clock, then clockwise
-const GAP = 0.05; // radians left between neighbouring tiles
-const TOOL_STEP = 0.6; // the four tool tiles are the biggest
+const CX = 150; // x of the stem (aligned with the "Tools" title)
+const R0 = 100; // centre-line radius at the head
+const SHRINK = 10; // px of radius lost per radian
+const TILE_H = 34; // tile thickness
+const PAD = 6; // shell margin around the tiles
+const RIB = TILE_H + PAD * 2; // shell thickness
+const TILE_LEN = 70;
+const TILE_GAP = 6;
+const STEM_W = 40;
+const STEM_H = 22; // header edge to the top of the shell
+const FIL = 14; // fillet where the stem meets the header
+const FIL2 = 8; // fillet where the stem meets the shell
+const CY = STEM_H + R0 + RIB / 2;
+const START = -Math.PI / 2;
+const HEAD_TH = -0.42; // the shell starts a little left of the stem
+const VB = { x: 60, y: 0, w: 230, h: 250 };
 
-const rAt = (th: number) => R0 * Math.exp(-K * th);
-const pt = (th: number, f: number) => {
-  const r = rAt(th) * f;
+const rAt = (th: number) => R0 - SHRINK * th;
+const pt = (th: number, off = 0) => {
+  const r = rAt(th) + off;
   const a = START + th;
   return [CX + r * Math.cos(a), CY + r * Math.sin(a)] as const;
 };
-const f2 = (n: number) => n.toFixed(1);
+const f1 = (n: number) => n.toFixed(1);
 
 type Tile = { d: string; x: number; y: number; nx: number; ny: number; rot: number };
 
-function buildTiles(): Tile[] {
-  const out: Tile[] = [];
-  let th = 0;
-  let i = 0;
-  const fo = 1 + BAND / 2 - 0.015;
-  const fi = 1 - BAND / 2 + 0.015;
-  while (th < THETA_END - 0.05) {
-    const step =
-      i < toolLinks.length ? TOOL_STEP : Math.max(0.14, 0.46 * (rAt(th) / R0) ** 0.32);
-    const a = th + GAP / 2;
-    const b = Math.min(th + step, THETA_END) - GAP / 2;
-    const n = 5;
+function build() {
+  const inset = 3; // the 6px round-join stroke grows each tile back to full size
+  const tiles: Tile[] = [];
+  let th = 0.02;
+  for (let i = 0; i < toolLinks.length; i++) {
+    // constant tile length: solve the angle from the radius at the tile's middle
+    let span = TILE_LEN / rAt(th + 0.4);
+    span = TILE_LEN / rAt(th + span / 2);
+    span = TILE_LEN / rAt(th + span / 2);
+    const a = th + inset / rAt(th);
+    const b = th + span - inset / rAt(th + span);
+    const n = 7;
     const outer: string[] = [];
     const inner: string[] = [];
     for (let s = 0; s <= n; s++) {
       const t = a + ((b - a) * s) / n;
-      const [ox, oy] = pt(t, fo);
-      const [ix, iy] = pt(t, fi);
-      outer.push(`${f2(ox)} ${f2(oy)}`);
-      inner.unshift(`${f2(ix)} ${f2(iy)}`);
+      const [ox, oy] = pt(t, TILE_H / 2 - inset);
+      const [ix, iy] = pt(t, -(TILE_H / 2 - inset));
+      outer.push(`${f1(ox)} ${f1(oy)}`);
+      inner.unshift(`${f1(ix)} ${f1(iy)}`);
     }
     const mid = (a + b) / 2;
-    const [x, y] = pt(mid, 1);
+    const [x, y] = pt(mid);
     const ang = START + mid;
     let rot = ((((ang * 180) / Math.PI + 90 + 180) % 360) + 360) % 360 - 180;
     if (rot > 90) rot -= 180;
     if (rot < -90) rot += 180;
-    out.push({
+    tiles.push({
       d: `M${outer.join("L")}L${inner.join("L")}Z`,
       x,
       y,
@@ -74,42 +80,29 @@ function buildTiles(): Tile[] {
       ny: Math.sin(ang),
       rot,
     });
-    th += step;
-    i++;
+    th += span + TILE_GAP / rAt(th + span);
   }
-  return out;
-}
-
-function shellPath() {
-  const outer: string[] = [];
-  const inner: string[] = [];
-  for (let t = 0; t <= THETA_END; t += 0.08) {
-    const r = rAt(t);
-    const a = START + t;
-    const po = r * (1 + BAND / 2) + 6 + 0.03 * r;
-    const pi = Math.max(2, r * (1 - BAND / 2) - 6 - 0.03 * r);
-    outer.push(`${f2(CX + po * Math.cos(a))} ${f2(CY + po * Math.sin(a))}`);
-    inner.unshift(`${f2(CX + pi * Math.cos(a))} ${f2(CY + pi * Math.sin(a))}`);
-  }
-  return `M${outer.join("L")}L${inner.join("L")}Z`;
-}
-
-function centreLine() {
+  const end = th - TILE_GAP / rAt(th) + 0.3;
   const pts: string[] = [];
-  for (let t = 0; t <= THETA_END; t += 0.08) {
-    const [x, y] = pt(t, 1);
-    pts.push(`${f2(x)} ${f2(y)}`);
+  for (let t = HEAD_TH; t <= end; t += 0.05) {
+    const [x, y] = pt(t);
+    pts.push(`${f1(x)} ${f1(y)}`);
   }
-  return `M${pts.join("L")}`;
+  const x1 = CX - STEM_W / 2;
+  const x2 = CX + STEM_W / 2;
+  const S = STEM_H;
+  const stem =
+    `M${x1 - FIL} 0Q${x1} 0 ${x1} ${FIL}L${x1} ${S - FIL2}Q${x1} ${S} ${x1 - FIL2} ${S}` +
+    `L${x1 - FIL2} ${S + 5}L${x2 + FIL2} ${S + 5}L${x2 + FIL2} ${S}Q${x2} ${S} ${x2} ${S - FIL2}` +
+    `L${x2} ${FIL}Q${x2} 0 ${x2 + FIL} 0Z`;
+  return { tiles, centre: `M${pts.join("L")}`, stem };
 }
 
-const TILES = buildTiles();
-const SHELL = shellPath();
-const CENTRE = centreLine();
+const { tiles: TILES, centre: CENTRE, stem: STEM } = build();
 
 /**
- * Desktop "Tools" item. Hover or keyboard focus opens a snail: a spiral of white tiles on a dark
- * shell, head under the title, curling clockwise. The first four tiles are the tools.
+ * Desktop "Tools" item. Hover or keyboard focus opens a compact snail that hangs from the header
+ * on filleted stem and curls clockwise through the four tools.
  */
 export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) {
   const [open, setOpen] = useState(false);
@@ -194,149 +187,117 @@ export function ToolsMenu({ item, active }: { item: NavItem; active: boolean }) 
       {open ? (
         <div
           id={`${uid}-panel`}
-          className="snail-drop absolute top-full left-1/2 z-50 w-[380px] pt-1"
-          style={{ transformOrigin: "50% 0" }}
+          className="snail-drop absolute top-full left-1/2 z-50 -mt-px"
+          style={{
+            width: VB.w,
+            marginLeft: -(CX - VB.x),
+            transformOrigin: `${CX - VB.x}px 0`,
+          }}
         >
           <svg
-            viewBox={`0 0 ${W} ${H}`}
-            className="mx-auto block h-auto w-[360px] -translate-x-10 overflow-visible"
+            viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
+            className="block h-auto w-full overflow-visible"
             aria-label="Tools"
           >
             <defs>
-              <linearGradient id={`${uid}-shell`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#241466" />
+              {/* one user-space gradient so the stem and the shell are a single surface */}
+              <linearGradient id={`${uid}-shell`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={VB.h}>
+                <stop offset="0" stopColor="#2e1a7a" />
                 <stop offset="1" stopColor="#0c0a26" />
               </linearGradient>
               <linearGradient id={`${uid}-tile`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#ffffff" />
-                <stop offset="1" stopColor="#e9e4fb" />
+                <stop offset="1" stopColor="#e6e0fa" />
               </linearGradient>
               <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" stopColor="#fff0b8" />
                 <stop offset="1" stopColor="#f0b83a" />
               </linearGradient>
-              <filter id={`${uid}-glow`} x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="9" />
+              <filter id={`${uid}-shadow`} x="-15%" y="-15%" width="130%" height="140%">
+                <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#1a0f4a" floodOpacity=".35" />
               </filter>
-              <filter id={`${uid}-shadow`} x="-10%" y="-10%" width="120%" height="125%">
-                <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#05031a" floodOpacity=".45" />
-              </filter>
-              {/* the shell is drawn in along the spiral, head first */}
-              <mask id={`${uid}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-                <path className="snail-reveal" pathLength={1} d={CENTRE} fill="none" stroke="#fff" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round" />
-              </mask>
             </defs>
 
-            <g mask={`url(#${uid}-mask)`}>
-              <path d={SHELL} fill="#7c5cff" opacity=".55" filter={`url(#${uid}-glow)`} />
-              <path d={SHELL} fill={`url(#${uid}-shell)`} stroke="#140c3a" strokeWidth="5" strokeLinejoin="round" />
-              <path d={SHELL} fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="1" strokeLinejoin="round" />
-            </g>
-
             <g filter={`url(#${uid}-shadow)`}>
-              {TILES.map((t, i) => {
-                const isTool = i < toolLinks.length;
-                const delay = `${0.08 + i * 0.026}s`;
-                if (!isTool)
-                  return (
-                    <path
-                      key={i}
-                      className="snail-tile"
-                      style={{ animationDelay: delay }}
-                      d={t.d}
-                      fill={`url(#${uid}-tile)`}
-                      fillOpacity={0.9 - Math.min(0.45, i * 0.012)}
-                      stroke="#fff"
-                      strokeOpacity={0.4}
-                      strokeWidth="2.4"
-                      strokeLinejoin="round"
-                      pointerEvents="none"
-                    />
-                  );
-                const l = toolLinks[i];
-                const lift = hot === i ? 7 : 0;
-                const go = (e: ReactMouseEvent) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  e.preventDefault();
-                  track({ name: "cta_click", label: l.label, location: "header_tools_snail" });
-                  router.push(l.href);
-                };
-                return (
-                  <g key={l.id} className="snail-tile" style={{ animationDelay: delay }}>
-                    <a
-                      href={l.href}
-                      onClick={go}
-                      onPointerEnter={() => setHot(i)}
-                      onFocus={() => setHot(i)}
-                      onBlur={() => setHot((h) => (h === i ? null : h))}
-                      aria-label={`${l.label}${l.status === "soon" ? ", coming soon" : ""}`}
-                      className="cursor-pointer outline-none"
-                    >
-                      <g
-                        style={{
-                          transform: `translate(${t.nx * lift}px, ${t.ny * lift}px)`,
-                          transition: "transform .2s cubic-bezier(.22,1,.36,1), opacity .2s",
-                          opacity: hot !== null && hot !== i ? 0.6 : 1,
-                        }}
-                      >
-                        <path
-                          d={t.d}
-                          fill={hot === i ? `url(#${uid}-gold)` : `url(#${uid}-tile)`}
-                          stroke={hot === i ? "#fff6d6" : "#fff"}
-                          strokeWidth="2.4"
-                          strokeLinejoin="round"
-                        />
-                        <text
-                          x={t.x}
-                          y={t.y}
-                          transform={`rotate(${t.rot.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)})`}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fontSize="9"
-                          fontWeight="800"
-                          letterSpacing="1"
-                          fill="#2a1a78"
-                          style={{ pointerEvents: "none", textTransform: "uppercase" }}
-                        >
-                          {l.short}
-                        </text>
-                        {l.status === "soon" ? (
-                          <circle cx={t.x + t.nx * 17} cy={t.y + t.ny * 17} r="2.2" fill="#d97706" pointerEvents="none" />
-                        ) : null}
-                      </g>
-                    </a>
-                  </g>
-                );
-              })}
+              <path d={CENTRE} fill="none" stroke={`url(#${uid}-shell)`} strokeWidth={RIB} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={STEM} fill={`url(#${uid}-shell)`} />
             </g>
+            <path d={CENTRE} fill="none" stroke="#fff" strokeOpacity=".1" strokeWidth={RIB - 1} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={CENTRE} fill="none" stroke={`url(#${uid}-shell)`} strokeWidth={RIB - 3} strokeLinecap="round" strokeLinejoin="round" />
+
+            {TILES.map((t, i) => {
+              const l = toolLinks[i];
+              const soon = l.status === "soon";
+              const lift = hot === i && !soon ? 4 : 0;
+              const go = (e: ReactMouseEvent) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                if (soon) return;
+                track({ name: "cta_click", label: l.label, location: "header_tools_snail" });
+                router.push(l.href);
+              };
+              const fill = hot === i && !soon ? `url(#${uid}-gold)` : `url(#${uid}-tile)`;
+              return (
+                <g key={l.id} className="snail-tile" style={{ animationDelay: `${0.04 + i * 0.05}s` }}>
+                  <a
+                    href={l.href}
+                    onClick={go}
+                    onPointerEnter={() => setHot(i)}
+                    onFocus={() => setHot(i)}
+                    onBlur={() => setHot((h) => (h === i ? null : h))}
+                    aria-label={`${l.label}${soon ? ", coming soon" : ""}`}
+                    aria-disabled={soon || undefined}
+                    className={cn("outline-none", soon ? "cursor-default" : "cursor-pointer")}
+                  >
+                    <g
+                      style={{
+                        transform: `translate(${t.nx * lift}px, ${t.ny * lift}px)`,
+                        transition: "transform .2s cubic-bezier(.22,1,.36,1), opacity .2s",
+                        opacity: hot !== null && hot !== i ? 0.72 : 1,
+                      }}
+                    >
+                      <path d={t.d} fill={fill} stroke={fill} strokeWidth="6" strokeLinejoin="round" />
+                      <text
+                        x={t.x}
+                        y={t.y}
+                        transform={`rotate(${t.rot.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)})`}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        letterSpacing=".8"
+                        fill={soon ? "#6b638f" : "#2a1a78"}
+                        style={{ pointerEvents: "none", textTransform: "uppercase" }}
+                      >
+                        {l.short}
+                      </text>
+                      {soon ? (
+                        <circle cx={t.x + t.nx * 13} cy={t.y + t.ny * 13} r="2" fill="#d97706" pointerEvents="none" />
+                      ) : null}
+                    </g>
+                  </a>
+                </g>
+              );
+            })}
           </svg>
 
-          {/* full name and function of the hovered tile */}
-          <div
+          {/* the hovered tool's name, one slim pill (no extra boxes) */}
+          <p
             aria-live="polite"
-            className="mx-auto mt-1 min-h-[92px] w-[330px] rounded-2xl border border-white/15 bg-[#0d0a26]/95 p-3.5 text-white shadow-[0_20px_44px_-16px_rgb(79_70_229/0.7),0_1px_0_rgb(255_255_255/0.12)_inset] backdrop-blur-xl"
+            className="mx-auto mt-1 flex h-8 w-fit max-w-full items-center gap-2 rounded-full border border-white/15 bg-[#0d0a26]/95 px-3.5 text-[12px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(79_70_229/0.7)] backdrop-blur"
           >
             {tool ? (
-              <div key={tool.id} className="snail-card">
-                <p className="flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-bold">{tool.label}</span>
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase",
-                      tool.status === "live" ? "bg-[#34d399]/20 text-[#7ef0c0]" : "bg-[#ffb55e]/20 text-[#ffcf8f]",
-                    )}
-                  >
-                    {tool.status === "live" ? "Live" : "Coming soon"}
-                  </span>
-                </p>
-                <p className="mt-1 text-[12.5px] leading-snug text-[#c4bee8]">{tool.description}</p>
-              </div>
+              <>
+                <span className="truncate">{tool.label}</span>
+                <span className={cn("size-1.5 shrink-0 rounded-full", tool.status === "live" ? "bg-[#34d399]" : "bg-[#ffb55e]")} />
+                <span className="shrink-0 text-[10px] tracking-wider text-white/60 uppercase">
+                  {tool.status === "live" ? "Live" : "Soon"}
+                </span>
+              </>
             ) : (
-              <p className="grid h-[64px] place-items-center text-center text-[12.5px] text-[#9b94cc]">
-                Point at a tile to see what each tool does.
-              </p>
+              <span className="text-white/60">Choose a tool</span>
             )}
-          </div>
+          </p>
         </div>
       ) : null}
     </div>

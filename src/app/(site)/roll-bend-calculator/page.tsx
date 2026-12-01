@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { RollBendTool } from "@/components/rollbend/RollBendTool";
+import { ToolThemeRoot } from "@/components/tools/ToolThemeRoot";
 import { Container } from "@/components/sections/Container";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FAQS, HOW_TO, SOURCES } from "@/lib/rollbend/content";
@@ -49,7 +50,7 @@ const grid =
 
 export default function RollBendPage() {
   return (
-    <div className="bg-[#05060b] text-white">
+    <ToolThemeRoot>
       <section className="relative isolate overflow-hidden pt-16 pb-10 md:pt-24 md:pb-14">
         <div aria-hidden="true" className={`absolute inset-0 -z-10 ${grid} [mask-image:radial-gradient(70%_80%_at_50%_0%,#000,transparent)]`} />
         <div aria-hidden="true" className="absolute -top-40 left-1/4 -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,rgb(124_92_255/0.45),transparent_65%)] blur-3xl" />
@@ -133,7 +134,7 @@ export default function RollBendPage() {
 
       <section className="pb-20">
         <Container>
-          <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/15 bg-linear-to-br from-[#1b1147] via-[#2a1a78] to-[#0f3f8f] px-6 py-12 text-center md:px-12 md:py-16">
+          <div data-on-dark className="relative isolate overflow-hidden rounded-[2rem] border border-white/15 bg-linear-to-br from-[#1b1147] via-[#2a1a78] to-[#0f3f8f] px-6 py-12 text-center md:px-12 md:py-16">
             <div aria-hidden="true" className="absolute -top-20 left-1/3 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgb(167_139_250/0.5),transparent_65%)] blur-2xl" />
             <h2 className="text-3xl font-semibold text-balance">Need a tank rolled and fabricated?</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/80">
@@ -158,6 +159,6 @@ export default function RollBendPage() {
           { name: "Roll bend calculator", path: "/roll-bend-calculator" },
         ])}
       />
-    </div>
+    </ToolThemeRoot>
   );
 }

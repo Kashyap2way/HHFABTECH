@@ -418,15 +418,15 @@
 
 /* ---------- Tools snail (header) ---------- */
 @keyframes snail-drop {
-  from { opacity: 0; transform: translateX(-50%) translateY(-12px) scale(0.92); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(-8px) scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes snail-reveal {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
 @keyframes snail-pop {
-  from { opacity: 0; transform: scale(0.3); }
+  from { opacity: 0; transform: scale(0.8); }
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes snail-card {
@@ -452,21 +452,166 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .snail-drop, .snail-card { animation: none; }
-  .snail-drop { transform: translateX(-50%); }
   .snail-reveal { animation: none; stroke-dashoffset: 0; }
   .snail-tile { animation: none; opacity: 1; }
 }
 
-/* ---------- Dark calculator (scoped): inverts the light UI so the whole tool follows one design ---------- */
-.calc-dark {
+/* ==========================================================================
+   Calculator + bend pages: light / dark (see components/tools/ToolThemeRoot)
+   The pages are authored dark. Light mode re-maps the few palette classes they use.
+   Mark a dark gradient card with data-on-dark to keep its own (white) text in light mode.
+   ========================================================================== */
+.tool-root {
+  --tool-bg: #05060b;
+  --tool-fg: #ffffff;
+  background: var(--tool-bg);
+  color: var(--tool-fg);
+  color-scheme: dark;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+.tool-root[data-tool-theme="light"] {
+  --tool-bg: #f3f4fb;
+  --tool-fg: #17133a;
+  --tl-ink: #17133a;
+  --tl-body: #4a4470;
+  --tl-soft: #2a2552;
+  --tl-dim: #6b6590;
+  --tl-accent: #5b3fd9;
+  --tl-line: rgb(23 19 58 / 0.12);
+  --tl-card: rgb(255 255 255 / 0.8);
+  --tl-chip: rgb(23 19 58 / 0.06);
+  color-scheme: light;
+}
+.tool-theme-btn {
+  border-color: rgb(255 255 255 / 0.18);
+  background: rgb(20 16 48 / 0.85);
+  color: #f6dd8a;
+}
+.tool-root[data-tool-theme="light"] .tool-theme-btn {
+  border-color: rgb(23 19 58 / 0.14);
+  background: rgb(255 255 255 / 0.9);
+  color: #5b3fd9;
+}
+
+/* the volume calculator is authored light: it is inverted in dark mode only */
+.tool-root[data-tool-theme="dark"] .calc-dark {
   filter: invert(1) hue-rotate(180deg);
 }
-.calc-dark img,
-.calc-dark video,
-.calc-dark [data-keep-colors] {
+.tool-root[data-tool-theme="dark"] .calc-dark img,
+.tool-root[data-tool-theme="dark"] .calc-dark video,
+.tool-root[data-tool-theme="dark"] .calc-dark [data-keep-colors] {
   filter: invert(1) hue-rotate(180deg);
 }
 /* pure white inverts to pure black: nudge cards to a deep violet-black instead */
-.calc-dark .bg-white {
+.tool-root[data-tool-theme="dark"] .calc-dark .bg-white {
   background-color: #f3f0fb;
+}
+
+/* ---- light palette ---- */
+.tool-root[data-tool-theme="light"] [class~="text-white"],
+.tool-root[data-tool-theme="light"] [class~="hover:text-white"]:hover {
+  color: var(--tl-ink);
+}
+.tool-root[data-tool-theme="light"] [class~="text-white/90"],
+.tool-root[data-tool-theme="light"] [class~="text-white/80"],
+.tool-root[data-tool-theme="light"] [class~="text-white/70"],
+.tool-root[data-tool-theme="light"] [class~="text-white/65"],
+.tool-root[data-tool-theme="light"] [class~="text-white/60"],
+.tool-root[data-tool-theme="light"] [class~="text-[#b9b4dd]"],
+.tool-root[data-tool-theme="light"] [class~="text-[#a8a2d4]"] {
+  color: var(--tl-body);
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#d5d0f5]"] {
+  color: var(--tl-soft);
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#9b94cc]"],
+.tool-root[data-tool-theme="light"] [class~="text-[#8a84b8]"] {
+  color: var(--tl-dim);
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#8f7dff]"],
+.tool-root[data-tool-theme="light"] [class~="text-[#c4b8ff]"] {
+  color: var(--tl-accent);
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#a5b4ff]"] {
+  color: #3647c4;
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#c7b6ff]"] {
+  color: #6a4fd0;
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#ffd9a8]"],
+.tool-root[data-tool-theme="light"] [class~="text-[#ffb36b]"] {
+  color: #9a5a00;
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#ff9db5]"] {
+  color: #c2254f;
+}
+.tool-root[data-tool-theme="light"] [class~="text-[#bfe4ff]"] {
+  color: #0f5d99;
+}
+.tool-root[data-tool-theme="light"] [class~="placeholder:text-white/30"]::placeholder {
+  color: rgb(23 19 58 / 0.35);
+}
+.tool-root[data-tool-theme="light"] [class~="bg-clip-text"] {
+  background-image: linear-gradient(90deg, #5b3fd9, #2f6bd9, #0e8fc7);
+}
+.tool-root[data-tool-theme="light"] [class~="border-white/10"],
+.tool-root[data-tool-theme="light"] [class~="border-white/15"] {
+  border-color: var(--tl-line);
+}
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.04]"],
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.05]"],
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.06]"],
+.tool-root[data-tool-theme="light"] [class~="bg-white/[0.08]"],
+.tool-root[data-tool-theme="light"] [class~="bg-black/30"] {
+  background-color: var(--tl-card);
+}
+.tool-root[data-tool-theme="light"] [class~="bg-white/10"],
+.tool-root[data-tool-theme="light"] [class~="bg-white/15"] {
+  background-color: var(--tl-chip);
+}
+.tool-root[data-tool-theme="light"] [class~="hover:bg-white/20"]:hover,
+.tool-root[data-tool-theme="light"] [class~="hover:bg-white/[0.06]"]:hover {
+  background-color: rgb(23 19 58 / 0.1);
+}
+.tool-root[data-tool-theme="light"] [class~="bg-black/40"],
+.tool-root[data-tool-theme="light"] [class~="bg-black/50"],
+.tool-root[data-tool-theme="light"] [class~="focus-visible:bg-black/60"]:focus-visible {
+  background-color: rgb(255 255 255 / 0.92);
+}
+.tool-root[data-tool-theme="light"] [class~="backdrop-blur-2xl"] {
+  box-shadow: 0 1px 0 #fff inset, 0 26px 50px -30px rgb(60 50 120 / 0.35);
+}
+/* active tab / segment / toggle: brand gradient with white text in both themes */
+.tool-root[data-tool-theme="light"] [aria-selected="true"],
+.tool-root[data-tool-theme="light"] [aria-pressed="true"],
+.tool-root[data-tool-theme="light"] [aria-checked="true"] {
+  color: #fff;
+  background-image: linear-gradient(90deg, #7c5cff, #2f8bff);
+  background-color: transparent;
+}
+/* dark gradient cards keep their own palette */
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white"] {
+  color: #fff;
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/90"],
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/80"],
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/70"],
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/65"],
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-white/60"] {
+  color: rgb(255 255 255 / 0.78);
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-[#c4b8ff]"] {
+  color: #c4b8ff;
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="text-[#ffd9a8]"] {
+  color: #ffd9a8;
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="border-white/15"] {
+  border-color: rgb(255 255 255 / 0.15);
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="bg-white/[0.08]"] {
+  background-color: rgb(255 255 255 / 0.08);
+}
+.tool-root[data-tool-theme="light"] [data-on-dark] [class~="bg-clip-text"] {
+  background-image: linear-gradient(to bottom, #fff, #b7c9ff);
 }

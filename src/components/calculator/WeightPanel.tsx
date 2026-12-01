@@ -1,15 +1,9 @@
 "use client";
 
-import { LockIcon, LockOpenIcon } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
-import { track } from "@/lib/analytics/events";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   evalExpr,
   fmt,
@@ -17,56 +11,77 @@ import {
   type LengthUnit,
   MM_PER_UNIT,
 } from "@/lib/calculator/units";
+import {
+  estimateWeight,
+  WEIGHT_MATERIALS,
+  type WeightMaterial,
+  type WeightResult,
+} from "@/lib/calculator/weight";
 import type { BaffleState } from "./AdvancedPanels";
 import { Metric, profileAreaPerimeter } from "./AdvancedPanels";
 import { DimensionField } from "./DimensionField";
 import type { CalculatorApi } from "./useCalculator";
 
-const MATERIALS = [
-  { value: "ms", label: "MS E250 · 7,850 kg/m³" },
-  { value: "ss304", label: "SS 304 · 7,930 kg/m³" },
-  { value: "ss316", label: "SS 316 · 8,000 kg/m³" },
-  { value: "al", label: "Aluminium · 2,700 kg/m³" },
-  { value: "custom", label: "Custom density" },
-] as const;
-
-type Weights = {
-  shellKg: number;
-  dishKg: number;
-  baffleKg: number;
-  steelKg: number;
-  liquidKg: number | null;
-  operatingKg: number | null;
-};
-
 const selectCls =
   "w-full [&_select]:h-11 [&_select]:bg-white [&_select]:px-3 [&_select]:text-base md:[&_select]:text-[15px]";
+const inputCls = "h-11 rounded-lg bg-white px-3 text-base md:text-[15px]";
 
-async function post<T>(
-  url: string,
-  body: unknown,
-  token?: string,
-): Promise<{ status: number; json: T | null }> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  let json: T | null = null;
-  try {
-    json = (await res.json()) as T;
-  } catch {
-    // Not JSON: the endpoint is missing (e.g. local `next dev` without Netlify functions).
-  }
-  return { status: res.status, json };
+const PART_COLOR = { shell: "#43236f", dish: "#f4b400", baffle: "#2f8bff" } as const;
+
+/** Donut of the steel split with the total in the middle. */
+function Donut({ r }: { r: WeightResult }) {
+  const size = 148;
+  const stroke = 20;
+  const rad = (size - stroke) / 2;
+  const C = 2 * Math.PI * rad;
+  const total = r.steelKg || 1;
+  let acc = 0;
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      className="size-[148px] shrink-0"
+      role="img"
+      aria-label={`Steel weight ${fmt(r.steelKg, 1)} kilograms`}
+    >
+      <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="#eceaf4" strokeWidth={stroke} />
+      <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+        {r.parts.map((p) => {
+          const len = (p.kg / total) * C;
+          const gap = r.parts.filter((q) => q.kg > 0).length > 1 && p.kg > 0 ? 2.5 : 0;
+          const el = (
+            <circle
+              key={p.key}
+              cx={size / 2}
+              cy={size / 2}
+              r={rad}
+              fill="none"
+              stroke={PART_COLOR[p.key]}
+              strokeWidth={stroke}
+              strokeDasharray={`${Math.max(0, len - gap)} ${C}`}
+              strokeDashoffset={-acc}
+              style={{ transition: "stroke-dasharray .5s cubic-bezier(.22,1,.36,1)" }}
+            />
+          );
+          acc += len;
+          return el;
+        })}
+      </g>
+      <text x="50%" y="46%" textAnchor="middle" fontSize="9.5" fontWeight="700" letterSpacing="1.2" fill="#667085">
+        TOTAL STEEL
+      </text>
+      <text x="50%" y="60%" textAnchor="middle" fontSize="20" fontWeight="800" fill="#150f26">
+        {fmt(r.steelKg, 0)}
+      </text>
+      <text x="50%" y="72%" textAnchor="middle" fontSize="10" fontWeight="600" fill="#667085">
+        kg
+      </text>
+    </svg>
+  );
 }
 
 /**
- * Password-gated steel weight estimate. The password check and the calculation both run in Netlify
- * functions (netlify/functions), so the formula and the password never reach the browser.
+ * Steel weight estimate: shell + two dish ends + baffles, with an optional liquid load.
+ * Calculated live in the browser from the tank profile (see lib/calculator/weight.ts).
  */
 export function WeightPanel({
   calc,
@@ -75,260 +90,154 @@ export function WeightPanel({
   calc: CalculatorApi;
   baffle: BaffleState;
 }) {
-  // Demo mode: weight panel is unlocked for everyone.
-  const [token, setToken] = useState<string | null>("demo");
-  const [password, setPassword] = useState("");
-  const [lockMsg, setLockMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const [material, setMaterial] =
-    useState<(typeof MATERIALS)[number]["value"]>("ms");
+  const [material, setMaterial] = useState<WeightMaterial>("ms");
   const [density, setDensity] = useState("7850");
   const [shell, setShell] = useState("3");
   const [shellUnit, setShellUnit] = useState<LengthUnit>("mm");
   const [dish, setDish] = useState("4");
   const [dishUnit, setDishUnit] = useState<LengthUnit>("mm");
   const [liquid, setLiquid] = useState("");
-  const [msg, setMsg] = useState("");
-  const [out, setOut] = useState<Weights | null>(null);
 
   const ap = profileAreaPerimeter(calc);
+  const mats = WEIGHT_MATERIALS.find((m) => m.value === material);
+  const rho = material === "custom" ? evalExpr(density) : (mats?.density ?? 7850);
+  const emboss = calc.meta.option?.key === "E" ? (calc.input.dims.E ?? 0) : 0;
+  const liquidDensity = liquid.trim() === "" ? undefined : evalExpr(liquid);
 
-  const unlock = async () => {
-    setLockMsg("");
-    setBusy(true);
-    try {
-      const r = await post<{ token?: string; error?: string }>(
-        "/api/weight-auth",
-        { password },
-      );
-      if (r.status === 200 && r.json?.token) {
-        setToken(r.json.token);
-        setPassword("");
-        track({ name: "custom", eventName: "weight_unlock" });
-      } else if (r.status === 503)
-        setLockMsg("The weight estimate is not configured yet.");
-      else if (r.status === 401)
-        setLockMsg("Access denied. Check the password.");
-      else if (r.status === 429)
-        setLockMsg("Too many attempts. Wait a minute and try again.");
-      else
-        setLockMsg("The weight estimate is only available on the live site.");
-    } catch {
-      setLockMsg("Could not reach the server. Check your connection.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const out = useMemo(() => {
+    if (!ap || !calc.ok || !calc.result) return null;
+    return estimateWeight({
+      areaMm2: ap.A,
+      perimeterMm: ap.P,
+      lengthMm: calc.input.dims.L ?? 0,
+      shellMm: (evalExpr(shell) || 0) * MM_PER_UNIT[shellUnit],
+      dishMm: (evalExpr(dish) || 0) * MM_PER_UNIT[dishUnit],
+      embossMm: emboss,
+      baffles: baffle.enabled ? baffle.result.plates : 0,
+      density: rho,
+      ...(liquidDensity !== undefined
+        ? { filledM3: calc.result.filledL / 1000, liquidDensity }
+        : {}),
+    });
+  }, [ap, calc.ok, calc.result, calc.input.dims.L, shell, shellUnit, dish, dishUnit, emboss, baffle.enabled, baffle.result.plates, rho, liquidDensity]);
 
-  const run = async () => {
-    setMsg("");
-    if (!ap || !calc.ok || !calc.result) {
-      setMsg("Enter valid tank dimensions first.");
-      return;
-    }
-    const liquidDensity = liquid.trim() === "" ? undefined : evalExpr(liquid);
-    setBusy(true);
-    try {
-      const r = await post<
-        Weights & { error?: string; errors?: Record<string, string> }
-      >(
-        "/api/weight-calc",
-        {
-          A_mm2: ap.A,
-          P_mm: ap.P,
-          L_mm: calc.input.dims.L,
-          shellMm: (evalExpr(shell) || 0) * MM_PER_UNIT[shellUnit],
-          dishMm: (evalExpr(dish) || 0) * MM_PER_UNIT[dishUnit],
-          material,
-          customDensity: material === "custom" ? evalExpr(density) : undefined,
-          baffles: baffle.enabled ? baffle.result.plates : 0,
-          ...(liquidDensity !== undefined
-            ? { filledM3: calc.result.filledL / 1000, liquidDensity }
-            : {}),
-        },
-        token ?? undefined,
-      );
-      if (r.status === 401) {
-        setToken(null);
-        setLockMsg("Session expired. Enter the password again.");
-      } else if (r.status === 200 && r.json) {
-        setOut(r.json);
-        track({
-          name: "custom",
-          eventName: "weight_estimate",
-          params: { shape: calc.shape },
-        });
-      } else {
-        setMsg("Check the thickness, density and liquid density values.");
-      }
-    } catch {
-      setMsg("Could not reach the server. Check your connection.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!token) {
-    return (
-      <form
-        className="grid gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void unlock();
-        }}
-      >
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <LockIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-brand"
-          />
-          Weight estimation is password protected. Enter the access password to
-          unlock it.
-        </p>
-        <FormField label="Access password" error={lockMsg || null}>
-          {(c) => (
-            <Input
-              {...c}
-              type="password"
-              autoComplete="off"
-              maxLength={200}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="h-11 rounded-lg bg-white px-3 text-base md:text-[15px]"
-            />
-          )}
-        </FormField>
-        <Button
-          type="submit"
-          size="lg"
-          loading={busy}
-          disabled={!password}
-          className="h-11 rounded-full px-6 font-semibold sm:w-fit"
-        >
-          Unlock
-        </Button>
-      </form>
-    );
-  }
+  const err = out && !out.ok ? out.errors : null;
+  const r = out?.ok ? out : null;
 
   return (
-    <div className="grid gap-4">
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <LockOpenIcon
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-emerald-600"
-        />
-        Shell defaults to 3 mm; dish ends and baffle plates to 4 mm.
+    <div className="grid gap-5">
+      <p className="text-sm text-muted-foreground">
+        Live estimate from your tank profile. Shell defaults to 3 mm; dish ends and baffle plates to 4 mm.
       </p>
-      <FormField label="Material">
-        {(c) => (
-          <NativeSelect
-            {...c}
-            value={material}
-            onChange={(e) => setMaterial(e.target.value as typeof material)}
-            className={selectCls}
-          >
-            {MATERIALS.map((m) => (
-              <NativeSelectOption key={m.value} value={m.value}>
-                {m.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        )}
-      </FormField>
-      {material === "custom" ? (
-        <FormField label="Density (kg/m³)">
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Material" error={err?.density ?? null}>
           {(c) => (
-            <Input
+            <NativeSelect
               {...c}
-              type="text"
-              inputMode="decimal"
-              value={density}
-              onChange={(e) => setDensity(e.target.value)}
-              className="h-11 rounded-lg bg-white px-3 text-base md:text-[15px]"
-            />
+              value={material}
+              onChange={(e) => setMaterial(e.target.value as WeightMaterial)}
+              className={selectCls}
+            >
+              {WEIGHT_MATERIALS.map((m) => (
+                <NativeSelectOption key={m.value} value={m.value}>
+                  {m.value === "custom" ? m.label : `${m.label} · ${fmt(m.density, 0)} kg/m³`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
+        {material === "custom" ? (
+          <FormField label="Density (kg/m³)">
+            {(c) => (
+              <Input {...c} type="text" inputMode="decimal" value={density} onChange={(e) => setDensity(e.target.value)} className={inputCls} />
+            )}
+          </FormField>
+        ) : (
+          <FormField
+            label="Liquid density (optional)"
+            hint="kg/m³, e.g. 1000 water, 830 diesel."
+            error={err?.liquidDensity ?? null}
+          >
+            {(c) => (
+              <Input {...c} type="text" inputMode="decimal" value={liquid} onChange={(e) => setLiquid(e.target.value)} className={inputCls} />
+            )}
+          </FormField>
+        )}
+      </div>
+      {material === "custom" ? (
+        <FormField label="Liquid density (optional)" hint="kg/m³, e.g. 1000 water, 830 diesel." error={err?.liquidDensity ?? null}>
+          {(c) => (
+            <Input {...c} type="text" inputMode="decimal" value={liquid} onChange={(e) => setLiquid(e.target.value)} className={inputCls} />
           )}
         </FormField>
       ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <DimensionField
-          label="Shell thickness"
-          symbol="ts"
-          value={shell}
-          unit={shellUnit}
-          units={LENGTH_UNITS}
-          onValueChange={setShell}
-          onUnitChange={setShellUnit}
-        />
-        <DimensionField
-          label="Dish / baffle thickness"
-          symbol="td"
-          value={dish}
-          unit={dishUnit}
-          units={LENGTH_UNITS}
-          onValueChange={setDish}
-          onUnitChange={setDishUnit}
-        />
+        <DimensionField label="Shell thickness" symbol="ts" error={err?.shellMm} value={shell} unit={shellUnit} units={LENGTH_UNITS} onValueChange={setShell} onUnitChange={setShellUnit} />
+        <DimensionField label="Dish / baffle thickness" symbol="td" error={err?.dishMm} value={dish} unit={dishUnit} units={LENGTH_UNITS} onValueChange={setDish} onUnitChange={setDishUnit} />
       </div>
-      <FormField
-        label="Liquid density (optional)"
-        hint="kg/m³, e.g. 1000 water, 830 diesel. Leave blank for steel weight only."
-      >
-        {(c) => (
-          <Input
-            {...c}
-            type="text"
-            inputMode="decimal"
-            value={liquid}
-            onChange={(e) => setLiquid(e.target.value)}
-            className="h-11 rounded-lg bg-white px-3 text-base md:text-[15px]"
-          />
-        )}
-      </FormField>
-      <Button
-        type="button"
-        size="lg"
-        loading={busy}
-        onClick={() => void run()}
-        className="h-11 rounded-full px-6 font-semibold sm:w-fit"
-      >
-        Calculate weight
-      </Button>
-      {msg ? (
-        <p role="alert" className="text-sm text-destructive">
-          {msg}
+
+      {err?.areaMm2 ? (
+        <p role="alert" className="rounded-xl border border-gold/50 bg-gold/10 p-3 text-sm text-brand">
+          {err.areaMm2}
         </p>
       ) : null}
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-live="polite">
-        <Metric label="Shell" value={out ? `${fmt(out.shellKg, 1)} kg` : "—"} />
-        <Metric
-          label="Two dish ends"
-          value={out ? `${fmt(out.dishKg, 1)} kg` : "—"}
-        />
-        <Metric
-          label="Baffle plates"
-          value={out ? `${fmt(out.baffleKg, 1)} kg` : "—"}
-        />
-        <Metric
-          label="Total steel"
-          value={out ? `${fmt(out.steelKg, 1)} kg` : "—"}
-          className="border-brand/30 bg-brand/[0.04]"
-        />
-        <Metric
-          label="Liquid"
-          value={out?.liquidKg != null ? `${fmt(out.liquidKg, 1)} kg` : "—"}
-        />
-        <Metric
-          label="Operating weight"
-          value={
-            out?.operatingKg != null ? `${fmt(out.operatingKg, 1)} kg` : "—"
-          }
-        />
-      </dl>
+      {!out ? (
+        <p role="status" className="rounded-xl border border-gold/50 bg-gold/10 p-3 text-sm text-brand">
+          Enter valid tank dimensions above to see the weight.
+        </p>
+      ) : null}
+
+      <div aria-live="polite" className="grid gap-5 rounded-2xl border border-[#eceaf4] bg-white p-4 sm:p-5">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
+          {r ? <Donut r={r} /> : <div className="size-[148px] shrink-0 rounded-full border-[20px] border-[#eceaf4]" />}
+          <ul className="grid w-full gap-2.5">
+            {(r?.parts ?? [
+              { key: "shell", label: "Shell", kg: Number.NaN },
+              { key: "dish", label: "Two dish ends", kg: Number.NaN },
+              { key: "baffle", label: "Baffle plates", kg: Number.NaN },
+            ] as const).map((p) => (
+              <li key={p.key} className="flex items-center gap-3 text-sm">
+                <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: PART_COLOR[p.key] }} />
+                <span className="flex-1 font-medium text-[#150f26]">{p.label}</span>
+                <span className="font-mono text-[13px] text-muted-foreground tabular-nums">
+                  {r && r.steelKg > 0 ? `${fmt((p.kg / r.steelKg) * 100, 0)}%` : "—"}
+                </span>
+                <span className="w-24 text-right font-mono text-sm font-semibold text-[#150f26] tabular-nums">
+                  {r ? `${fmt(p.kg, 1)} kg` : "—"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {r?.liquidKg != null ? (
+          <div>
+            <div className="mb-1.5 flex justify-between text-xs font-semibold text-muted-foreground">
+              <span>Steel {fmt(r.steelKg, 0)} kg</span>
+              <span>Liquid {fmt(r.liquidKg, 0)} kg</span>
+            </div>
+            <div className="flex h-3 overflow-hidden rounded-full bg-[#eceaf4]">
+              <div className="h-full bg-brand transition-[width] duration-500" style={{ width: `${(r.steelKg / (r.operatingKg || 1)) * 100}%` }} />
+              <div className="h-full bg-[#2f8bff] transition-[width] duration-500" style={{ width: `${(r.liquidKg / (r.operatingKg || 1)) * 100}%` }} />
+            </div>
+          </div>
+        ) : null}
+
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Metric label="Total steel" value={r ? `${fmt(r.steelKg, 1)} kg` : "—"} className="border-brand/30 bg-brand/[0.04]" />
+          <Metric label="Liquid" value={r?.liquidKg != null ? `${fmt(r.liquidKg, 1)} kg` : "—"} />
+          <Metric label="Operating weight" value={r?.operatingKg != null ? `${fmt(r.operatingKg, 1)} kg` : "—"} />
+        </dl>
+      </div>
+
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Estimates only. Steel = shell + two dish ends + baffles. Fittings,
-        manholes, brackets, valves, welds and chassis are not included.
+        Estimates only. Shell is weighed on its mid-surface (inside perimeter + π × thickness).
+        {r && r.dishAreaFactor > 1
+          ? ` Embossed ends add about ${fmt((r.dishAreaFactor - 1) * 100, 1)}% plate area over a flat end.`
+          : ""}{" "}
+        Fittings, manholes, brackets, valves, welds and chassis are not included.
       </p>
     </div>
   );

@@ -384,7 +384,7 @@ export function Calculator() {
                 <Panel
                   value="weight"
                   title="Material and estimated fabrication weight"
-                  subtitle="Password protected steel weight estimate."
+                  subtitle="Shell, dish ends and baffles with a live breakdown."
                 >
                   <WeightPanel calc={calc} baffle={baffle} />
                 </Panel>

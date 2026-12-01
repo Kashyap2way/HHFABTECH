@@ -514,7 +514,7 @@ export function SheetPanel({ calc }: { calc: CalculatorApi }) {
         <div className="grid gap-2 rounded-xl border border-brand/10 bg-[#fbfaff] p-3">
           <p className="text-sm text-muted-foreground">
             Get the roll-bending steps for this tank: bend radius, position on the sheet and the offset
-            reading for each, with an animation. Password protected.
+            reading for each, with a guided animation that stops at every height change.
           </p>
           <BendSheetButton
             disabled={!out || !(mmOf(t, tUnit) > 0)}

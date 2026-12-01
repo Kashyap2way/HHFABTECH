@@ -4,11 +4,11 @@
     {
       "name": "Kardo Copy Paste",
       "trigger": "UserPromptSubmit",
-      "description": "When user types 'Kardo Copy Paste', copies all files from C:\\Users\\Admin\\Downloads\\nextjs-changes\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src, placing each file at its matching path. Only copies into existing directories, never creates new folders.",
+      "description": "Copies all files from HHFABTECH-TestBranch into HHFABTECH main src, creating missing folders as needed.",
       "matcher": "(?i)kardo copy paste",
       "action": {
         "type": "agent",
-        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Copy all files from C:\\Users\\Admin\\Downloads\\nextjs-changes\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src. For each file, preserve its relative path. Only copy into directories that already exist in the destination — never create new folders. Use Copy-Item -Force to overwrite. Report every file as COPIED or SKIPPED (dir missing)."
+        "prompt": "The user has triggered the 'Kardo Copy Paste' task. Use robocopy to copy all files from C:\\Users\\Admin\\Downloads\\HHFABTECH-TestBranch-demo\\HHFABTECH-TestBranch\\src into C:\\Users\\Admin\\VSCODE\\HHFABTECH\\src with flags /E /IS /IT /NP. Report the final summary line showing total files copied."
       }
     }
   ]

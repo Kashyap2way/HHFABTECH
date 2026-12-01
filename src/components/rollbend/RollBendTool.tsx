@@ -401,7 +401,7 @@ export function RollBendTool() {
 
       {/* result + animation */}
       <div className="grid gap-6">
-        <section aria-label="Result" className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/15 bg-linear-to-br from-[#1b1147] via-[#2a1a78] to-[#0f3f8f] p-6 shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_40px_90px_-30px_rgb(79_70_229/0.7)] sm:p-8">
+        <section aria-label="Result" data-on-dark className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/15 bg-linear-to-br from-[#1b1147] via-[#2a1a78] to-[#0f3f8f] p-6 shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_40px_90px_-30px_rgb(79_70_229/0.7)] sm:p-8">
           <div aria-hidden="true" className="absolute -top-24 -right-12 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgb(167_139_250/0.55),transparent_65%)] blur-2xl" />
           <div aria-hidden="true" className="absolute -bottom-32 -left-10 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgb(56_189_248/0.45),transparent_65%)] blur-2xl" />
           {r.ok ? (

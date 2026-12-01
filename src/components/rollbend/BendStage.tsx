@@ -1,6 +1,6 @@
 "use client";
 
-import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from "lucide-react";
+import { CheckIcon, FastForwardIcon, PauseIcon, PlayIcon, RewindIcon, RotateCcwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/lib/calculator/units";
 import { heightFor } from "@/lib/rollbend/core";
@@ -18,6 +18,8 @@ export type StageStep = {
   reading: number;
   status: "roll" | "flat" | "press";
   label: string;
+  /** final inside radius of the finished part (Infinity = flat); shown in the guided stop panel */
+  RiFinal?: number;
 };
 
 export type StageMachine = {
@@ -40,6 +42,8 @@ type Props = {
   className?: string;
   /** shown in the heading */
   title?: string;
+  /** Auto-run: Play feeds the sheet and stops wherever the offset height must change */
+  guided?: boolean;
 };
 
 const smooth = (x: number) => {
@@ -170,6 +174,7 @@ export function BendStage({
   onStepChange,
   className,
   title = "Side view · live",
+  guided = false,
 }: Props) {
   const [pos, setPos] = useState(() => (defaultView === "close" ? totalMm * 0.4 : 0));
   const [playing, setPlaying] = useState(false);
@@ -180,10 +185,39 @@ export function BendStage({
   const dirRef = useRef(dir);
   dirRef.current = dir;
   const lastIdx = useRef(-1);
+  /** current feed speed (mm/s): eased towards the target so motion starts, stops and turns smoothly */
+  const vRef = useRef(0);
+  const [auto, setAuto] = useState(guided);
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  /** index of the step whose height the operator must set before the sheet continues */
+  const [pending, setPending] = useState<number | null>(null);
+  const pendingRef = useRef<number | null>(null);
+  /** stops already confirmed (set) by the operator */
+  const doneRef = useRef<Set<number>>(new Set());
 
   const total = Math.max(1, totalMm);
   const baseSpeed = Math.max(120, total / 22);
-  const ds = Math.max(4, Math.min(24, total / 650));
+  const ds = Math.max(6, Math.min(28, total / 380));
+
+  /** Where the sheet stops for a height change: just before the roller starts to glide into each step. */
+  const stops = useMemo(() => {
+    const out: { idx: number; pos: number }[] = [];
+    steps.forEach((st, i) => {
+      const prev = steps[i - 1];
+      const changes = !prev || Math.abs(st.reading - prev.reading) > 0.05 || st.status !== prev.status;
+      if (changes) out.push({ idx: i, pos: i === 0 ? 0 : Math.max(0, st.startMm - BW) });
+    });
+    return out;
+  }, [steps]);
+  const stopsRef = useRef(stops);
+  stopsRef.current = stops;
+
+  const markDoneBefore = useCallback((p: number) => {
+    doneRef.current = new Set(stopsRef.current.filter((x) => x.pos < p - 0.5).map((x) => x.idx));
+    pendingRef.current = null;
+    setPending(null);
+  }, []);
 
   // keep position valid if the plan changes underneath
   useEffect(() => {
@@ -196,17 +230,48 @@ export function BendStage({
     posRef.current = Math.max(0, Math.min(total, seek.pos));
     setPos(posRef.current);
     setPlaying(false);
-  }, [seek, total]);
+    markDoneBefore(posRef.current);
+  }, [seek, total, markDoneBefore]);
+
+  // a new plan invalidates earlier confirmations
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the steps change
+  useEffect(() => {
+    doneRef.current = new Set();
+    pendingRef.current = null;
+    setPending(null);
+  }, [steps]);
 
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
     let id = 0;
+    vRef.current = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      let np = posRef.current + dirRef.current * baseSpeed * speed * dt;
+      const prevPos = posRef.current;
+      // target speed: full speed, slowing over the last 140 mm before a guided stop
+      let target = baseSpeed * speed;
+      if (autoRef.current && dirRef.current > 0) {
+        const next = stopsRef.current.find((x) => !doneRef.current.has(x.idx) && x.pos > prevPos + 0.5);
+        if (next) target *= Math.max(0.22, Math.min(1, (next.pos - prevPos) / 140));
+      }
+      vRef.current += (target - vRef.current) * Math.min(1, dt * 7);
+      let np = prevPos + dirRef.current * Math.max(8, vRef.current) * dt;
       let stop = false;
+      if (autoRef.current && dirRef.current > 0) {
+        const hit = stopsRef.current.find(
+          (x) => !doneRef.current.has(x.idx) && x.pos >= prevPos - 0.5 && x.pos <= np,
+        );
+        if (hit) {
+          posRef.current = hit.pos;
+          setPos(hit.pos);
+          pendingRef.current = hit.idx;
+          setPending(hit.idx);
+          setPlaying(false);
+          return;
+        }
+      }
       if (np >= total) {
         np = total;
         stop = dirRef.current > 0;
@@ -223,15 +288,46 @@ export function BendStage({
     return () => cancelAnimationFrame(id);
   }, [playing, speed, total, baseSpeed]);
 
+  const confirmHeight = () => {
+    if (pendingRef.current === null) return;
+    doneRef.current.add(pendingRef.current);
+    pendingRef.current = null;
+    setPending(null);
+    setDir(1);
+    dirRef.current = 1;
+    setPlaying(true);
+  };
+  const restart = () => {
+    posRef.current = 0;
+    setPos(0);
+    setDir(1);
+    dirRef.current = 1;
+    doneRef.current = new Set();
+    pendingRef.current = null;
+    setPending(null);
+    setPlaying(false);
+  };
+
   const togglePlay = () => {
+    if (pendingRef.current !== null) {
+      confirmHeight();
+      return;
+    }
     if (!playing) {
-      if (dir > 0 && posRef.current >= total - 0.5) posRef.current = 0;
+      if (dir > 0 && posRef.current >= total - 0.5) {
+        posRef.current = 0;
+        doneRef.current = new Set();
+      }
       if (dir < 0 && posRef.current <= 0.5) posRef.current = total;
       setPos(posRef.current);
     }
     setPlaying((p) => !p);
   };
   const go = (d: 1 | -1) => {
+    if (d > 0 && pendingRef.current !== null) {
+      confirmHeight();
+      return;
+    }
     setDir(d);
     dirRef.current = d;
     if (!playing) {
@@ -259,8 +355,8 @@ export function BendStage({
     let x1 = m.pcd / 2 + m.rb + 120;
     let y0 = -m.hMax - m.rt - 40;
     let y1 = m.rb + 60;
-    const dsBig = Math.max(ds, total / 160);
-    const N = 36;
+    const dsBig = Math.max(ds, total / 70);
+    const N = 24;
     for (let k = 1; k <= N; k++) {
       const sp = (total * k) / N;
       const ss = setting(steps, sp);
@@ -284,6 +380,8 @@ export function BendStage({
   const spinB = ((s / m.rb) * 180) / Math.PI;
   const spinT = -((s / m.rt) * 180) / Math.PI;
   const cur = steps[st.i];
+  const stopStep = pending !== null ? steps[pending] : null;
+  const finished = auto && !playing && pending === null && s >= total - 0.5;
 
   const roller = (cx: number, cy: number, r: number, spin: number, id: string) => (
     <g transform={`translate(${cx} ${cy})`}>
@@ -324,7 +422,7 @@ export function BendStage({
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
         role="img"
         aria-label={`Three roller bending animation. Sheet position ${fmt(s, 0)} of ${fmt(total, 0)} millimetres, offset reading ${fmt(st.reading, 1)}.`}
-        className="h-auto w-full rounded-2xl border border-white/10 bg-black/40"
+        className="h-auto w-full rounded-2xl border border-white/10 bg-[#0b0a16] [contain:paint]"
       >
         <defs>
           {(["t", "l", "r"] as const).map((id) => (
@@ -334,9 +432,6 @@ export function BendStage({
               <stop offset="1" stopColor="#6d68a0" />
             </radialGradient>
           ))}
-          <filter id="bs-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation={Math.max(2, box.w / 260)} />
-          </filter>
         </defs>
 
         {/* frame */}
@@ -349,7 +444,7 @@ export function BendStage({
         <path d={sc.arc} stroke="#fff" strokeOpacity={0.9} strokeWidth={sw} fill="none" strokeLinecap="round" />
         {sc.chunks.map((c, i) => (
           <g key={`${i}-${c.status}`}>
-            {c.status === "press" ? <path d={c.d} stroke={COLORS.press} strokeWidth={sw * 2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" filter="url(#bs-glow)" opacity=".8" /> : null}
+            {c.status === "press" ? <path d={c.d} stroke={COLORS.press} strokeWidth={sw * 2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity=".22" /> : null}
             <path d={c.d} stroke={COLORS[c.status]} strokeWidth={sw} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </g>
         ))}
@@ -372,6 +467,45 @@ export function BendStage({
         </g>
       </svg>
 
+      {/* guided stop: set the height, then the sheet continues */}
+      {stopStep ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#ffb36b]/40 bg-[#ffb36b]/10 p-4"
+        >
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#ffb36b] uppercase">
+              Stopped · adjust height
+            </p>
+            <p className="mt-1 text-base font-semibold text-white">
+              {stopStep.label}: set offset reading{" "}
+              <span className="font-mono text-xl text-[#ffd9a8]">{fmt(stopStep.reading, 1)}</span>
+              {stopStep.status === "press" ? " (press at the lowest position)" : ""}
+            </p>
+            <p className="mt-0.5 font-mono text-xs text-[#d5d0f5]">
+              c-c height {fmt(stopStep.h, 1)} mm ·{" "}
+              {Number.isFinite(stopStep.RiFinal ?? Number.NaN)
+                ? `final inside radius ${fmt(stopStep.RiFinal as number, 0)} mm`
+                : stopStep.status === "flat"
+                  ? "flat section"
+                  : "radius from the height"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={confirmHeight}
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-linear-to-r from-[#7c5cff] to-[#2f8bff] px-6 text-sm font-bold text-white shadow-[0_8px_26px_rgb(79_70_229/0.5)] transition hover:brightness-110 focus-visible:ring-3 focus-visible:ring-[#8f7dff]/60 focus-visible:outline-none"
+          >
+            <CheckIcon aria-hidden="true" className="size-4" />
+            Height set · continue
+          </button>
+        </div>
+      ) : finished ? (
+        <p role="status" className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm font-semibold text-emerald-200">
+          Shell complete: every section rolled to its radius.
+        </p>
+      ) : null}
+
       {/* controls */}
       <div className="flex flex-wrap items-center gap-2.5">
         <button type="button" aria-pressed={dir < 0} onClick={() => go(-1)} className={ctlBtn}>
@@ -384,7 +518,14 @@ export function BendStage({
           className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-[#1b1147] shadow-[0_6px_24px_rgb(143_125_255/0.45)] transition hover:bg-[#ece8ff] focus-visible:ring-3 focus-visible:ring-[#8f7dff]/60 focus-visible:outline-none"
         >
           {playing ? <PauseIcon aria-hidden="true" className="size-4" /> : <PlayIcon aria-hidden="true" className="size-4" />}
-          {playing ? "Pause" : "Play"}
+          {playing ? "Pause" : pending !== null ? "Continue" : "Play"}
+        </button>
+        <button type="button" onClick={restart} className={ctlBtn}>
+          <RotateCcwIcon aria-hidden="true" className="size-4" />
+          Restart
+        </button>
+        <button type="button" aria-pressed={auto} onClick={() => setAuto((v) => !v)} className={ctlBtn}>
+          Stop at height changes
         </button>
         <button type="button" aria-pressed={dir > 0} onClick={() => go(1)} className={ctlBtn}>
           Forward
@@ -428,6 +569,7 @@ export function BendStage({
           posRef.current = Number(e.target.value);
           setPos(posRef.current);
           setPlaying(false);
+          markDoneBefore(posRef.current);
         }}
         className="h-2 w-full cursor-pointer accent-[#8f7dff]"
       />

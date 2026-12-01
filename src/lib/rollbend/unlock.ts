@@ -21,7 +21,11 @@ export type StoredPlanInput = {
   savedAt: number;
 };
 
+/** DEMO MODE: the bend plan needs no password. Set to false to bring the password gate back. */
+const DEMO_OPEN = true;
+
 export function isBendUnlocked(): boolean {
+  if (DEMO_OPEN) return true;
   try {
     const raw = sessionStorage.getItem(UNLOCK_KEY);
     if (!raw) return false;
