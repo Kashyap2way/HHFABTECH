@@ -91,20 +91,20 @@ export function HeroSection() {
 
       <Container className="flex flex-1 items-center justify-center py-16 md:py-20">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-white/90 backdrop-blur-md md:text-sm">
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-white/90 backdrop-blur-md md:text-sm">
             <span
               aria-hidden="true"
               className="size-1.5 rounded-full bg-gold"
             />
             Tanker manufacturer
-            <span className="max-sm:hidden"> in Ahmedabad</span> · Since 1967
+            <span className="max-sm:hidden"> in Ahmedabad</span> · Group heritage since 1967
           </p>
 
           <h1
             id="hero-title"
             className="text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem]"
           >
-            Petroleum, chemical &amp; water tankers{" "}
+            Petroleum, chemical &amp; water tankers{" }
             <span className="text-gold">engineered to last</span>
           </h1>
 
