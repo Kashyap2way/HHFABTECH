@@ -104,7 +104,7 @@ export function HeroSection() {
             id="hero-title"
             className="text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem]"
           >
-            Petroleum, chemical &amp; water tankers{" }
+            Petroleum, chemical &amp; water tankers{" "}
             <span className="text-gold">engineered to last</span>
           </h1>
 
