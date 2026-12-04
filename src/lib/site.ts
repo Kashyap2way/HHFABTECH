@@ -144,7 +144,6 @@ export const navLinks: readonly NavItem[] = [
     badge: "New",
     matches: ["/calculator", "/roll-bend-calculator", "/tools/pressure", "/tools/structure", "/tools"],
   },
-  { href: "/blog", label: "Knowledge Centre" },
   { href: "/contact", label: "Contact Us" },
 ];
 
