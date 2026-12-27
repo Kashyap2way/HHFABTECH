@@ -1,17 +1,58 @@
 import { CaseIcon } from "@sanity/icons/Case";
+import { CogIcon } from "@sanity/icons/Cog";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { EnvelopeIcon } from "@sanity/icons/Envelope";
+import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
+import { HomeIcon } from "@sanity/icons/Home";
 import { InboxIcon } from "@sanity/icons/Inbox";
+import { InfoOutlineIcon } from "@sanity/icons/InfoOutline";
+import { PackageIcon } from "@sanity/icons/Package";
 import { UserIcon } from "@sanity/icons/User";
 import type { StructureResolver } from "sanity/structure";
-import { INQUIRY_STATUSES } from "./schemaTypes/inquiry";
 import { APPLICATION_STATUSES } from "./schemaTypes/jobApplication";
+import { INQUIRY_STATUSES } from "./schemaTypes/inquiry";
 
-/** Studio sidebar: openings split by status, applications grouped by pipeline stage. */
+/** A singleton document, edited directly with no list, no "duplicate", no "create new". */
+const singleton = (
+  S: Parameters<StructureResolver>[0],
+  type: string,
+  title: string,
+  icon: React.ComponentType,
+) =>
+  S.listItem()
+    .title(title)
+    .icon(icon)
+    .child(S.document().schemaType(type).documentId(type));
+
+/** Studio sidebar: site content first, then blog, sales inquiries, jobs and applications. */
 export const structure: StructureResolver = (S) =>
   S.list()
     .title("HH FABTECH")
     .items([
+      singleton(S, "siteSettings", "Site settings", CogIcon),
+      singleton(S, "homePage", "Home page", HomeIcon),
+      singleton(S, "aboutPage", "About page", InfoOutlineIcon),
+      S.divider(),
+      S.listItem()
+        .title("Products")
+        .icon(PackageIcon)
+        .child(
+          S.documentTypeList("product")
+            .title("Products")
+            .defaultOrdering([{ field: "order", direction: "asc" }]),
+        ),
+      S.listItem()
+        .title("FAQs")
+        .icon(HelpCircleIcon)
+        .child(
+          S.documentTypeList("faq")
+            .title("FAQs")
+            .defaultOrdering([
+              { field: "page", direction: "asc" },
+              { field: "order", direction: "asc" },
+            ]),
+        ),
+      S.divider(),
       S.listItem()
         .title("Blog")
         .icon(DocumentTextIcon)

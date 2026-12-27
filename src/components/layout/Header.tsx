@@ -14,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { ResolvedImage } from "@/lib/content/types";
 import {
   contact,
   isActivePath,
@@ -96,7 +97,7 @@ function TopBar() {
   );
 }
 
-export function Header() {
+export function Header({ logo }: { logo: ResolvedImage }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -124,10 +125,10 @@ export function Header() {
             className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <Image
-              src="/images/logo-transparent.webp"
-              alt="HH FABTECH"
-              width={432}
-              height={240}
+              src={logo?.url ?? "/images/logo-transparent.webp"}
+              alt={logo?.alt || "HH FABTECH"}
+              width={logo?.width ?? 432}
+              height={logo?.height ?? 240}
               sizes="(min-width: 1024px) 115px, (min-width: 768px) 100px, 90px"
               className="h-12 w-auto md:h-14 lg:h-16"
             />

@@ -1,65 +1,68 @@
 "use client";
 
 import { LENGTH_UNITS, VOLUME_UNITS } from "@/lib/calculator/units";
-import { cn } from "@/lib/utils";
+import { toInputString } from "@/lib/calculator/state";
 import { DimensionField } from "./DimensionField";
+import { OptionSelect } from "./OptionSelect";
 import type { CalculatorApi } from "./useCalculator";
 
-const DEPTH_UNITS = [
-  { value: "percent" as const, label: "%" },
-  ...LENGTH_UNITS,
+const DEPTH_UNITS = [{ value: "percent" as const, label: "%" }, ...LENGTH_UNITS];
+
+type FillBy = "percent" | "depth" | "volume";
+
+const MODES: readonly { value: FillBy; label: string; hint: string }[] = [
+  { value: "percent", label: "Percentage full", hint: "Percent of capacity (95% is typical)" },
+  { value: "depth", label: "Liquid depth", hint: "Height of liquid from the lowest point" },
+  { value: "volume", label: "Known volume", hint: "Find the depth for a volume you have" },
 ];
 
-/** Legacy `.tc-fill-card`: kicker, title and a dark pill switch for depth vs known volume. */
+/**
+ * Fill calculation. One dropdown picks how the fill is described; switching carries the current
+ * result across (for example 95% becomes its depth in mm) so the figure never jumps.
+ */
 export function FillControls({ calc }: { calc: CalculatorApi }) {
-  const { fill, updateFill, fillError } = calc;
-  const seg = (mode: "depth" | "volume", label: string) => (
-    // biome-ignore lint/a11y/useSemanticElements: segmented control; role + aria-checked convey the state
-    <button
-      type="button"
-      role="radio"
-      aria-checked={fill.mode === mode}
-      onClick={() => updateFill({ mode })}
-      className={cn(
-        "h-8 cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-[#b8860b]/30 focus-visible:outline-none",
-        fill.mode === mode
-          ? "bg-[#111318] text-white"
-          : "text-[#667085] hover:text-[#111318]",
-      )}
-    >
-      {label}
-    </button>
-  );
+  const { fill, updateFill, fillError, result } = calc;
+  const by: FillBy =
+    fill.mode === "volume" ? "volume" : fill.depthUnit === "percent" ? "percent" : "depth";
+
+  const choose = (next: FillBy) => {
+    if (next === by) return;
+    if (next === "percent")
+      updateFill({
+        mode: "depth",
+        depthUnit: "percent",
+        depth: result ? toInputString(result.fillPercent) : "95",
+      });
+    else if (next === "depth")
+      updateFill({
+        mode: "depth",
+        depthUnit: "mm",
+        depth: result ? toInputString(result.depthMm) : "",
+      });
+    else
+      updateFill({
+        mode: "volume",
+        volumeUnit: "L",
+        volume: result ? toInputString(result.filledL) : fill.volume,
+      });
+  };
 
   return (
-    <fieldset className="rounded-2xl border border-[#e7e9ed] bg-[#fafbfc] p-4 sm:p-[17px]">
+    <fieldset className="grid gap-3">
       <legend className="sr-only">Fill calculation</legend>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5">
-        <div>
-          <p className="text-[10px] font-extrabold tracking-[0.13em] text-gold-dark uppercase">
-            03 / Fill calculation
-          </p>
-          <h3 className="mt-0.5 text-sm font-semibold text-[#344054]">
-            Calculate filled volume
-          </h3>
-        </div>
-        <div
-          role="radiogroup"
-          aria-label="Fill input"
-          className="inline-flex rounded-full border border-[#e0e3e7] bg-white p-[3px]"
-        >
-          {seg("depth", "Fill depth")}
-          {seg("volume", "Known volume")}
-        </div>
-      </div>
-
+      <OptionSelect<FillBy>
+        label="Fill by"
+        value={by}
+        options={MODES}
+        onChange={choose}
+      />
       {fill.mode === "depth" ? (
         <DimensionField
-          label="Fill depth"
-          symbol="95% default"
+          label={by === "percent" ? "Percentage full" : "Liquid depth"}
+          symbol={by === "percent" ? "95% default" : "from lowest point"}
           hint={
-            fill.depthUnit === "percent"
-              ? "Percent of the tank's capacity by volume (95% is typical)."
+            by === "percent"
+              ? "Percent of the tank's capacity by volume."
               : "Liquid height measured up from the lowest point."
           }
           error={fillError}

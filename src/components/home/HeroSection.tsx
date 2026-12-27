@@ -3,58 +3,54 @@ import Image, { getImageProps } from "next/image";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { Container } from "@/components/sections/Container";
 import { buttonVariants } from "@/components/ui/button";
+import { getHomePage } from "@/lib/content/data";
+import type { ResolvedImage } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
-const slides = [
-  { src: "/images/hero/hero2.webp", alt: "Stainless steel tanker" },
-  { src: "/images/hero/hero3.webp", alt: "Chemical tanker" },
-  { src: "/images/hero/hero4.webp", alt: "Vertical storage tanks" },
-] as const;
-
-const brands = ["IOCL", "HPCL", "Jio-bp", "Nayara", "Essar"] as const;
-const trust = [
-  "Hydro & leakage tested",
-  "Custom compartments",
-  "Pan-India delivery",
-] as const;
-
 /** First slide uses art direction: a portrait crop on phones, landscape above. */
-function FirstSlide() {
-  const common = {
-    alt: "Petroleum tanker manufactured by HH FABTECH",
-    sizes: "100vw",
-  };
+function FirstSlide({
+  desktop,
+  mobile,
+}: {
+  desktop: NonNullable<ResolvedImage>;
+  mobile: ResolvedImage;
+}) {
+  const common = { alt: desktop.alt || "HH FABTECH tanker", sizes: "100vw" };
   const {
-    props: { srcSet: mobile },
+    props: { srcSet: mobileSrcSet },
   } = getImageProps({
     ...common,
-    src: "/images/hero/hero1-mobile.webp",
-    width: 560,
-    height: 640,
+    src: mobile?.url ?? desktop.url,
+    width: mobile?.width ?? desktop.width,
+    height: mobile?.height ?? desktop.height,
     quality: 75,
   });
   const {
-    props: { srcSet: desktop, ...rest },
+    props: { srcSet: desktopSrcSet, ...rest },
   } = getImageProps({
     ...common,
-    src: "/images/hero/hero1.webp",
-    width: 1658,
-    height: 640,
+    src: desktop.url,
+    width: desktop.width,
+    height: desktop.height,
     quality: 75,
     loading: "eager",
     fetchPriority: "high",
   });
   return (
     <picture>
-      <source media="(max-width: 767px)" srcSet={mobile} />
-      <source media="(min-width: 768px)" srcSet={desktop} />
+      <source media="(max-width: 767px)" srcSet={mobileSrcSet} />
+      <source media="(min-width: 768px)" srcSet={desktopSrcSet} />
       {/* biome-ignore lint/a11y/useAltText: alt is in `rest` from getImageProps */}
       <img {...rest} className="size-full object-cover" />
     </picture>
   );
 }
 
-export function HeroSection() {
+export async function HeroSection() {
+  const home = await getHomePage();
+  const [first, ...rest] = home.heroSlides;
+  if (!first) return null;
+
   return (
     <section
       aria-labelledby="hero-title"
@@ -63,22 +59,24 @@ export function HeroSection() {
       {/* Crossfading photos. Phones only download the first one. */}
       <div aria-hidden="true" className="absolute inset-0 -z-20">
         <div className="hero-slide absolute inset-0">
-          <FirstSlide />
+          <FirstSlide desktop={first} mobile={home.heroSlideMobile} />
         </div>
-        {slides.map((s, i) => (
+        {rest.map((s, i) => (
           <div
-            key={s.src}
+            key={s?.url ?? i}
             className="hero-slide absolute inset-0 max-md:hidden"
             style={{ animationDelay: `${(i + 1) * 6}s` }}
           >
-            <Image
-              src={s.src}
-              alt={s.alt}
-              fill
-              sizes="100vw"
-              quality={70}
-              className="object-cover"
-            />
+            {s && (
+              <Image
+                src={s.url}
+                alt={s.alt}
+                fill
+                sizes="100vw"
+                quality={70}
+                className="object-cover"
+              />
+            )}
           </div>
         ))}
       </div>
@@ -104,14 +102,13 @@ export function HeroSection() {
             id="hero-title"
             className="text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem]"
           >
-            Petroleum, chemical &amp; water tankers{" "}
-            <span className="text-gold">engineered to last</span>
+            {home.heroHeading ??
+              "Petroleum, chemical & water tankers engineered to last"}
           </h1>
 
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-pretty text-white/80 md:text-lg">
-            HH FABTECH builds petroleum, diesel, chemical, stainless steel and
-            water tankers, fuel bowsers and storage tanks to your capacity,
-            compartment and branding needs.
+            {home.heroSubheading ??
+              "HH FABTECH builds petroleum, diesel, chemical, stainless steel and water tankers, fuel bowsers and storage tanks to your capacity, compartment and branding needs."}
           </p>
 
           <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
@@ -147,7 +144,7 @@ export function HeroSection() {
           </div>
 
           <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/75">
-            {trust.map((t) => (
+            {home.trustPoints.map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5">
                 <CheckIcon aria-hidden="true" className="size-4 text-gold" />
                 {t}
@@ -180,7 +177,7 @@ export function HeroSection() {
             Built with approved branding for
           </p>
           <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-base font-semibold tracking-wide text-white/85 md:gap-x-10">
-            {brands.map((b) => (
+            {home.brands.map((b) => (
               <li key={b}>{b}</li>
             ))}
           </ul>

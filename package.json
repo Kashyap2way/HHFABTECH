@@ -10,6 +10,7 @@
     "format": "biome format --write",
     "test:server": "node --test netlify/lib/weight.test.mts src/lib/forms/application-validation.test.ts src/lib/careers/jsonld.test.ts src/lib/analytics/page-type.test.ts src/lib/blog/blog.test.ts",
     "sanity:seed": "node --env-file-if-exists=.env.local scripts/sanity-seed.mts",
+    "sanity:seed:content": "node --env-file-if-exists=.env.local scripts/sanity-seed-content.mts",
     "hash-password": "node scripts/hash-password.mts"
   },
   "dependencies": {

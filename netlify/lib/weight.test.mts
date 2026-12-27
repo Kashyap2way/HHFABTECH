@@ -74,7 +74,7 @@ test("invalid input is rejected field by field", () => {
     assert.ok(k in r.errors, k);
 });
 
-test("auth and calc handlers enforce the password and token", async () => {
+test("auth handler checks the password; calc handler is open in demo mode", async () => {
   const auth = (await import("../functions/weight-auth.mts")).default;
   const calc = (await import("../functions/weight-calc.mts")).default;
   const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -99,10 +99,11 @@ test("auth and calc handlers enforce the password and token", async () => {
     material: "ms",
     baffles: 0,
   };
-  assert.equal((await calc(post(body))).status, 401);
+  // DEMO MODE: weight-calc no longer requires a token (see the comment in the function).
+  assert.equal((await calc(post(body))).status, 200);
   assert.equal(
     (await calc(post(body, { authorization: "Bearer bad" }))).status,
-    401,
+    200,
   );
   const good = await calc(post(body, { authorization: `Bearer ${token}` }));
   assert.equal(good.status, 200);

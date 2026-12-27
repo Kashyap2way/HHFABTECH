@@ -64,7 +64,7 @@ const grid =
 export default function CalculatorPage() {
   return (
     <ToolThemeRoot>
-      <section className="relative isolate overflow-hidden pt-16 pb-10 md:pt-24 md:pb-14">
+      <section className="relative isolate overflow-hidden pt-10 pb-10 md:pt-14 md:pb-12">
         <div aria-hidden="true" className={`absolute inset-0 -z-10 ${grid} [mask-image:radial-gradient(70%_80%_at_50%_0%,#000,transparent)]`} />
         <div aria-hidden="true" className="absolute -top-40 left-1/4 -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,rgb(124_92_255/0.45),transparent_65%)] blur-3xl" />
         <div aria-hidden="true" className="absolute -top-24 right-0 -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,rgb(47_139_255/0.35),transparent_65%)] blur-3xl" />
@@ -72,17 +72,17 @@ export default function CalculatorPage() {
           <p className="font-mono text-xs tracking-[0.24em] text-[#8f7dff] uppercase">
             Engineering tool · tank capacity and fill
           </p>
-          <h1 className="mt-4 max-w-4xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance md:text-6xl">
+          <h1 className="mt-3 max-w-4xl text-3xl leading-[1.08] font-semibold tracking-tight text-balance md:text-5xl">
             Tank{" "}
             <span className="bg-linear-to-r from-[#b9a8ff] via-[#8fa8ff] to-[#5cc8ff] bg-clip-text text-transparent">
               volume
             </span>{" "}
             calculator
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-[#b9b4dd]">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-pretty text-[#b9b4dd] md:text-lg">
             Total capacity and partial-fill volume for 11 tank shapes, with a live 2D and 3D model of your dimensions. Sheet length, baffles and bend plan under Advanced.
           </p>
-          <ul className="mt-7 flex flex-wrap gap-2.5 font-mono text-xs text-[#d5d0f5]">
+          <ul className="mt-5 hidden flex-wrap gap-2.5 sm:flex font-mono text-xs text-[#d5d0f5]">
             {["11 tank shapes", "Litres · KL · m³ · gallons", "Partial fill", "Live 3D model", "Bend sheet plan"].map((c) => (
               <li key={c} className="rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 backdrop-blur">
                 {c}

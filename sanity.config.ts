@@ -9,11 +9,13 @@ import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { apiVersion, dataset, projectId } from "./src/sanity/env";
-import { schemaTypes } from "./src/sanity/schemaTypes";
+import { schemaTypes, SINGLETON_TYPES } from "./src/sanity/schemaTypes";
 import { structure } from "./src/sanity/structure";
 
 /** Documents created only by website forms, never from the Studio "+" menu. */
 const FORM_TYPES = new Set(["jobApplication", "inquiry"]);
+/** Singletons (site settings, home page, about page) hide "Create" / "Duplicate" too. */
+const NO_CREATE_TYPES = new Set([...FORM_TYPES, ...SINGLETON_TYPES]);
 
 export default defineConfig({
   name: "hhfabtech",
@@ -23,17 +25,21 @@ export default defineConfig({
   dataset,
   schema: {
     types: schemaTypes,
-    // Applications are only created by the website, never from the "+" menu.
-    templates: (prev) => prev.filter((t) => !FORM_TYPES.has(t.schemaType)),
+    // Applications/inquiries are only created by the website; singletons have exactly
+    // one instance. Neither should appear in the "+" menu.
+    templates: (prev) => prev.filter((t) => !NO_CREATE_TYPES.has(t.schemaType)),
   },
   document: {
-    // Hide "Duplicate" / "Create" style actions for applications.
+    // Hide "Duplicate" for applications/inquiries, and "Duplicate" + "Delete" for
+    // singletons (there's always exactly one site settings / home page / about page).
     actions: (prev, ctx) =>
       FORM_TYPES.has(ctx.schemaType)
         ? prev.filter((a) => a.action !== "duplicate")
-        : prev,
+        : SINGLETON_TYPES.has(ctx.schemaType)
+          ? prev.filter((a) => !["duplicate", "delete"].includes(a.action ?? ""))
+          : prev,
     newDocumentOptions: (prev) =>
-      prev.filter((item) => !FORM_TYPES.has(item.templateId)),
+      prev.filter((item) => !NO_CREATE_TYPES.has(item.templateId)),
   },
   plugins: [
     structureTool({ structure }),

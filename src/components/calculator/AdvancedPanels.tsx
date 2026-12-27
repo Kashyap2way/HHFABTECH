@@ -309,7 +309,20 @@ export function useBaffles(capacityL: number) {
   const enabled = override ?? auto.recommended;
   const result: BaffleResult = baffles({ ...base, enabled });
 
+  /** Back to the automatic baffle estimate with the default settings. */
+  const reset = () => {
+    setOverride(null);
+    setSection("5000");
+    setSectionUnit("L");
+    setOverrun("20");
+    setUsable("95");
+    setManual("");
+    setEven(true);
+    setR4000(false);
+  };
+
   return {
+    reset,
     enabled,
     setEnabled: setOverride,
     recommended: auto.recommended,

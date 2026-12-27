@@ -204,6 +204,42 @@ export function useCalculator() {
     [shape],
   );
 
+  /**
+   * Switch every length input of the current profile to one unit, converting the numbers so the
+   * physical dimensions stay the same. Empty or invalid fields only change unit.
+   */
+  const setAllUnits = useCallback(
+    (unit: LengthUnit) => {
+      const conv = (value: string, from: LengthUnit) => {
+        const n = evalExpr(value);
+        if (value.trim() === "" || Number.isNaN(n) || from === unit) return value;
+        return toInputString(fromMm(n * MM_PER_UNIT[from], unit));
+      };
+      setFields((prev) => {
+        const cur = prev[shape];
+        const next: Record<string, FieldState> = {};
+        for (const k of Object.keys(cur))
+          next[k] = { value: conv(cur[k].value, cur[k].unit), unit };
+        return { ...prev, [shape]: next };
+      });
+      if (shape === "spell") {
+        setBend((b) => ({ value: conv(b.value, b.unit), unit }));
+        setRw((r) => ({
+          ...r,
+          value: r.edited ? conv(r.value, r.unit) : r.value,
+          unit,
+        }));
+        setRh((r) => ({
+          ...r,
+          value: r.edited ? conv(r.value, r.unit) : r.value,
+          unit,
+        }));
+      }
+      markUsed(shape);
+    },
+    [shape, markUsed],
+  );
+
   const reset = useCallback(() => {
     setFields(initialFields());
     setOptionOn(initialOptions());
@@ -249,6 +285,7 @@ export function useCalculator() {
     bend,
     setBend,
     applyDimension,
+    setAllUnits,
     reset,
     markUsed,
     ...analysis,

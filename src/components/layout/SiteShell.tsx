@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Toaster } from "@/components/ui/sonner";
+import { getSiteSettings } from "@/lib/content/data";
 import { siteJsonLd } from "@/lib/seo";
 
 /**
@@ -12,7 +13,8 @@ import { siteJsonLd } from "@/lib/seo";
  * Kept out of the root layout so the embedded Sanity Studio at /studio
  * renders full-screen without the site navigation or tracking tags.
  */
-export function SiteShell({ children }: { children: ReactNode }) {
+export async function SiteShell({ children }: { children: ReactNode }) {
+  const settings = await getSiteSettings();
   return (
     <>
       <a
@@ -21,11 +23,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       >
         Skip to main content
       </a>
-      <Header />
+      <Header logo={settings.logo} />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <Footer />
+      <Footer logoLight={settings.logoLight} tagline={settings.tagline} socialLinks={settings.socialLinks} />
       <WhatsAppButton />
       <JsonLd data={siteJsonLd} />
       <Toaster richColors position="top-center" />

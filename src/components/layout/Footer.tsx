@@ -1,6 +1,7 @@
 import { MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import Image from "next/image";
 import { TrackedAnchor, TrackedLink } from "@/components/analytics/TrackedLink";
+import type { ResolvedImage } from "@/lib/content/types";
 import {
   COPYRIGHT_YEAR,
   contact,
@@ -20,24 +21,50 @@ function FooterHeading({ children }: { children: string }) {
   );
 }
 
-export function Footer() {
+export function Footer({
+  logoLight,
+  tagline,
+  socialLinks = [],
+}: {
+  logoLight?: ResolvedImage;
+  tagline?: string | null;
+  socialLinks?: { platform: string; url: string }[];
+}) {
   return (
     <footer className="bg-brand-deep text-white">
       <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 py-12 sm:grid-cols-2 sm:px-6 md:py-14 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10 lg:px-10 lg:py-16 xl:gap-14 2xl:px-12">
         {/* Brand */}
         <section aria-label="About HH FABTECH" className="sm:col-span-2 lg:col-span-1">
           <Image
-            src="/images/logo-light.webp"
-            alt="HH FABTECH"
-            width={432}
-            height={240}
+            src={logoLight?.url ?? "/images/logo-light.webp"}
+            alt={logoLight?.alt || "HH FABTECH"}
+            width={logoLight?.width ?? 432}
+            height={logoLight?.height ?? 240}
             className="mb-4 h-20 w-auto md:h-24"
           />
           <p className="max-w-md leading-relaxed text-[#d7d7d7]">
-            {SITE_NAME} is a trusted manufacturer of petroleum, chemical,
-            stainless steel and water tankers, fuel bowsers and storage tanks,
-            committed to quality, innovation and customer satisfaction.
+            {tagline ||
+              `${SITE_NAME} is a trusted manufacturer of petroleum, chemical, stainless steel and water tankers, fuel bowsers and storage tanks, committed to quality, innovation and customer satisfaction.`}
           </p>
+          {socialLinks.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-4">
+              {socialLinks.map((s) => (
+                <li key={s.url}>
+                  <TrackedAnchor
+                    href={s.url}
+                    event={{
+                      name: "cta_click",
+                      label: s.platform,
+                      location: "footer_social",
+                    }}
+                    className="text-[#d7d7d7] underline-offset-4 hover:text-gold hover:underline"
+                  >
+                    {s.platform}
+                  </TrackedAnchor>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Quick Links */}
